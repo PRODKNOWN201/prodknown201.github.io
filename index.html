@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KNOWN® — Sound is identity</title>
+<meta name="claude:search" content="Official portfolio of KNOWN, a Seoul-based independent music producer and composer. Visitors browse a credit archive with role filters and per-track credit pages, read the profile, use an audio player, and copy the contact email. Black-and-white Swiss editorial layout with oversized typography and restrained brutalist motion, like a record label's artist site.">
+<meta name="description" content="KNOWN® — Independent Music Producer / Composer, Seoul. Credits, profile, sound archive and contact.">
+<meta property="og:title" content="KNOWN® — Sound is identity">
+<meta property="og:description" content="Independent Music Producer / Composer — Seoul, South Korea.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="img/og.jpg">
+<meta name="theme-color" content="#050505">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23050505'/%3E%3Cpath d='M14 12h9v17l15-17h11L33 30l17 22H38L26 36l-3 3v13h-9z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300..900&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+
+<header class="nav" id="nav">
+  <a class="brand" href="#home" aria-label="KNOWN 홈"><span class="bt">KNOWN</span><sup>®</sup></a>
+  <p class="clock mono" aria-hidden="true">SEL <span id="clock">--:--:--</span></p>
+</header>
+
+
+<main id="main" tabindex="-1"><div id="view"></div></main>
+
+<!-- persistent mini player -->
+<div class="mini" id="mini" hidden>
+  <button class="mbtn" id="mPlay" aria-label="재생">▶</button>
+  <p class="mono mt"><b id="mTitle">—</b><span id="mGroup"></span></p>
+  <input id="mSeek" type="range" min="0" max="1000" value="0" aria-label="재생 위치">
+  <span class="mono" id="mTime">0:00</span>
+  <a class="mono mlink" href="#sound">Open</a>
+</div>
+
+<div class="wipe" id="wipe" aria-hidden="true"><i class="scan"></i><i class="ht"></i><canvas class="wtype" id="wipeType"></canvas><i class="sl s1"></i><i class="sl s2"></i><i class="sl s3"></i><b class="mono" id="wipeLabel"></b></div>
+<div class="grain" aria-hidden="true"></div>
+<div class="cursor" id="cursor" aria-hidden="true"><i></i><b class="mono"></b></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="pixelate" x="0" y="0" width="100%" height="100%"><feFlood id="pxFlood" x="18" y="18" height="1" width="1"/><feComposite id="pxComp" width="36" height="36"/><feTile result="a"/><feComposite in="SourceGraphic" in2="a" operator="in"/><feMorphology id="pxMorph" operator="dilate" radius="18"/></filter></svg>
+<audio id="audio" preload="metadata"></audio>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/pix.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
