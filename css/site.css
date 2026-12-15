@@ -778,21 +778,23 @@ html.cd-lock .pxbtn{touch-action:none}
 .px-repair{position:fixed;left:50%;top:max(18px,env(safe-area-inset-top));z-index:121;margin:0;padding:8px 12px;background:#000;color:#fff;font-size:11px;letter-spacing:.08em;text-transform:uppercase;transform:translate(-50%,calc(-100% - 60px));visibility:hidden;transition:transform .35s cubic-bezier(.2,.7,.2,1),visibility 0s .35s;pointer-events:none}
 .px-repair.on{transform:translate(-50%,0);visibility:visible;transition:transform .35s cubic-bezier(.2,.7,.2,1),visibility 0s}
 
-/* volume: a pixel speaker and four stepped bars, top right next to the clock (pixel mode only) */
-.vol{display:none;grid-column:10/11;justify-self:end;align-items:center;gap:6px;color:#fff;margin-right:-8px}
+/* volume: a pixel speaker and four stepped bars, top right next to the clock (pixel mode only).
+   The pixels stay small; each button's pressable area is much larger than what's drawn. */
+.vol{display:none;grid-column:10/11;justify-self:end;align-items:center;gap:0;color:#fff;margin-right:calc(12px - var(--g))}
 html.px .vol{display:flex}
 html.still .vol{display:none!important}
 .vol button{padding:0;border:0;background:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.vol-spk{display:grid;place-items:center;width:28px;height:32px}
-.vol-spk svg{display:block;image-rendering:pixelated}
+.vol-spk{display:grid;place-items:center;width:40px;height:48px;margin-right:2px}
+.vol-spk svg{display:block;width:27px;height:24px;image-rendering:pixelated}
 .vol-spk .x{display:none}
 .vol.muted .vol-spk .x{display:inline}
 .vol.muted .vol-spk .w1,.vol.muted .vol-spk .w2{display:none}
-.vol-bars{display:flex;align-items:flex-end;height:32px;padding-bottom:8px;box-sizing:border-box}
-.vb{display:flex;align-items:flex-end;justify-content:center;width:8px;height:24px}
-.vb i{display:block;width:4px;height:calc(var(--h) * 4px);background:currentColor;opacity:.28;transform-origin:bottom;transform:scaleY(var(--j,1));transition:opacity .15s}
+.vol-bars{display:flex;align-items:stretch;height:48px}
+.vol .vb{display:flex;align-items:flex-end;justify-content:center;width:16px;height:48px;padding-bottom:12px;box-sizing:border-box}
+.vb i{display:block;width:6px;height:calc(var(--h) * 6px);background:currentColor;opacity:.28;transform-origin:bottom;transform:scaleY(var(--j,1));transition:opacity .15s}
 .vb.on i{opacity:1}
 .vb:hover i{opacity:.75}
 .vb.on:hover i{opacity:1}
-.vol button:focus-visible{outline:1px solid #fff;outline-offset:1px}
-@media(max-width:767px){.vol{grid-column:10/12;margin-right:0}.vol-spk{width:30px;height:44px}.vol-bars{height:44px;padding-bottom:14px}.vb{width:10px;height:44px}}
+.vol-spk:hover svg{opacity:.75}
+.vol button:focus-visible{outline:1px solid #fff;outline-offset:-2px}
+@media(max-width:767px){.vol{grid-column:9/12;margin-right:0}.vol-spk{width:44px;height:52px}.vol-bars{height:52px}.vol .vb{width:18px;height:52px;padding-bottom:14px}}
