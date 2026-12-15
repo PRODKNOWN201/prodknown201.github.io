@@ -78,7 +78,7 @@ window.KNOWN = {
       tracks: [{ title: "가출 (Miss My Youth)" }, { title: "꿈구경 (Dreamscape)" }, { title: "두 번째 꿈 (Second Youth)", isTitle: true },
                { title: "몽유 (Nightwalking)" }, { title: "생 (The Life Cost)", isTitle: true }, { title: "너에게 주는 꽃 (If I Give You Flowers)" }, { title: "귀향 (Homecoming)" }] },
     { id: "wait-for-me", year: 2025, date: "2025-07-18", title: "Wait For Me", artist: "BLUEJAE", roles: ["Composition", "Arrangement"], cover: "covers/wait-for-me.jpg" },
-    { id: "clock-it", year: 2024, date: "2024-11-29", title: "Clock It", artist: "RoA", roles: ["Composition", "Arrangement"], cover: "covers/clock-it.jpg" },
+    { id: "clock-it", year: 2024, date: "2024-11-29", title: "CLOCK IT", artist: "RoA", roles: ["Composition", "Arrangement"], cover: "covers/clock-it.jpg" },
     { id: "trolley-dilemma", year: 2022, date: "2022-07-26", title: "Trolley dilemma", artist: "BLUEJAE", album: "Trolley dilemma", roles: ["Composition", "Arrangement"], cover: "covers/trolley-dilemma.jpg",
       tracks: [{ title: "내가 할수있는건", isTitle: true }, { title: "Am i cool yet?" }, { title: "#1101" }, { title: "DreamworK" }] },
     { id: "in-the-dream", year: 2024, date: "2024-01-24", title: "우리를 에워싼 꿈속에서", artist: "윤정훈", roles: ["Arrangement"], cover: "covers/in-the-dream.jpg" },
