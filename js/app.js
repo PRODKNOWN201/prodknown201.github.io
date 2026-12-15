@@ -818,6 +818,7 @@ function deck() {
   let idx = 0, lock = 0;
   const show = () => { deckAt = idx; if (idx) dropAway(); d.style.transform = `translate3d(0,${-idx * innerHeight}px,0)`; dots.forEach((b, k) => b.toggleAttribute("aria-current", k === idx)); };
   const goTo = i => {
+    if (cdLock) return;
     i = Math.max(0, Math.min(panels.length - 1, i));
     if (i === idx || performance.now() < lock) return;
     if (panels[idx].classList.contains("p-sel") && FL.ready()) {
@@ -1223,9 +1224,10 @@ let btnUp = false;
 function dropIn() {
   if (btnUp) return; btnUp = true; drawPxButton(false); pxBtn.hidden = false; prepInside();
   if (calm()) { G.set(pxBtn, { xPercent: -50, y: innerHeight * .24 }); return; }
-  G.fromTo(pxBtn, { xPercent: -50, y: -160, rotation: -8 }, { y: innerHeight * .24, rotation: 0, duration: 1.05, ease: "bounce.out" });
+  G.fromTo(pxBtn, { xPercent: -50, y: -160, rotation: -8 }, { y: innerHeight * .24, rotation: 0, duration: 1.05, ease: "bounce.out", onComplete: () => btnUp && !switching && startCountdown() });
 }
 function dropAway(now) {
+  if (cd) cd.stop("quiet");
   if (!btnUp) return; btnUp = false; if (!switching) setTimeout(() => { if (!btnUp && !switching) killInside(); }, 500);
   if (now || calm()) { G.killTweensOf(pxBtn); pxBtn.hidden = true; return; }
   G.to(pxBtn, { y: -160, duration: .45, ease: "power3.in", onComplete: () => { if (!btnUp) pxBtn.hidden = true; } });
@@ -1242,24 +1244,146 @@ let dragY = null;
 addEventListener("pointerdown", e => {
   if (e.pointerType === "touch" || e.button !== 0 || document.body.dataset.page !== "home" || !atTop()) return;
   if (!e.target.closest("#hero") || e.target.closest("a,button,input")) return;
-  dragY = e.clientY; e.preventDefault();
+  dragY = e.clientY; e.preventDefault(); audio_();
 });
 addEventListener("pointermove", e => { if (dragY != null) setPull(e.clientY - dragY); });
 addEventListener("pointerup", () => { if (dragY != null) { dragY = null; release(); } });
 let tY = null;
-addEventListener("touchstart", e => { tY = document.body.dataset.page === "home" && atTop() && e.target.closest("#hero") ? e.touches[0].clientY : null; }, { passive: true });
+addEventListener("touchstart", e => { tY = document.body.dataset.page === "home" && atTop() && e.target.closest("#hero") ? e.touches[0].clientY : null; if (tY != null) audio_(); }, { passive: true });
 addEventListener("touchmove", e => { if (tY == null) return; const dy = e.touches[0].clientY - tY; if (dy > 0 && scrollY <= 0) { e.preventDefault(); setPull(dy); } }, { passive: false });
 addEventListener("touchend", () => { if (tY != null) { tY = null; if (pull) release(); } });
-addEventListener("wheel", e => {
-  if (e.deltaY >= 0 || document.body.dataset.page !== "home" || !atTop() || btnUp) return;
-  setPull(pull - e.deltaY * .7); clearTimeout(pullT); pullT = setTimeout(release, 160);
-}, { passive: true });
 addEventListener("scroll", () => { if (btnUp && scrollY > innerHeight * .5) dropAway(); }, { passive: true });
+
+/* =====================================================================
+   COUNTDOWN — once the button lands there are ten seconds to press it.
+   Pixel digits count down behind it; the page drains to red from the edges,
+   pushes in toward the button, and a heartbeat speeds up. Nothing else on
+   the site responds until it's pressed or time runs out ("TOO LATE.").
+   ===================================================================== */
+let cd = null, cdLock = false;
+const FONT5 = {
+  "0": ["01110","10001","10011","10101","11001","10001","01110"], "1": ["00100","01100","00100","00100","00100","00100","01110"],
+  "2": ["01110","10001","00001","00010","00100","01000","11111"], "3": ["11110","00001","00001","01110","00001","00001","11110"],
+  "4": ["00010","00110","01010","10010","11111","00010","00010"], "5": ["11111","10000","11110","00001","00001","10001","01110"],
+  "6": ["00110","01000","10000","11110","10001","10001","01110"], "7": ["11111","00001","00010","00100","01000","01000","01000"],
+  "8": ["01110","10001","10001","01110","10001","10001","01110"], "9": ["01110","10001","10001","01111","00001","00010","01100"],
+  "T": ["11111","00100","00100","00100","00100","00100","00100"], "O": ["01110","10001","10001","10001","10001","10001","01110"],
+  "L": ["10000","10000","10000","10000","10000","10000","11111"], "A": ["01110","10001","10001","11111","10001","10001","10001"],
+  "E": ["11111","10000","10000","11110","10000","10000","11111"], ".": ["00000","00000","00000","00000","00000","01100","01100"],
+  " ": ["00000","00000","00000","00000","00000","00000","00000"]
+};
+function drawPixelText(cv, str, cx, cy, cell, col) {
+  const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+  if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+  const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  if (!str) return;
+  const cols = str.length * 6 - 1, x0 = Math.round(cx - cols * cell / 2), y0 = Math.round(cy - 3.5 * cell), g = Math.max(1, cell * .1);
+  c.fillStyle = col;
+  [...str].forEach((ch, n) => (FONT5[ch] || FONT5[" "]).forEach((row, y) => [...row].forEach((b, x) => { if (b === "1") c.fillRect(x0 + (n * 6 + x) * cell, y0 + y * cell, cell - g, cell - g); })));
+}
+/* sound: your files if set in data.js, otherwise a small synth */
+let AC = null;
+function audio_() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch (e) { AC = null; } return AC; }
+const SND = D.sounds || {};
+function playFile(src, vol = .9) { try { const a = new Audio(src); a.volume = vol; a.play().catch(() => {}); return a; } catch (e) { return null; } }
+function tone(type, f0, f1, dur, vol, when = 0) {
+  const a = AC; if (!a) return;
+  const t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .05);
+}
+const sfx = {
+  beat(k) { tone("sine", 62, 38, .22, .5 + .35 * k); tone("sine", 52, 34, .2, .32 + .3 * k, .17); },
+  tick(k) { tone("square", 1500 + 600 * k, 1400, .035, .035 + .04 * k); },
+  drone() {
+    const a = AC; if (!a) return null;
+    const t = a.currentTime, g = a.createGain(), f = a.createBiquadFilter(), o1 = a.createOscillator(), o2 = a.createOscillator();
+    o1.type = o2.type = "sawtooth"; o1.frequency.value = 55; o2.frequency.value = 55.8;
+    f.type = "lowpass"; f.frequency.setValueAtTime(140, t); f.frequency.exponentialRampToValueAtTime(1100, t + 10);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.11, t + 10);
+    o1.connect(f); o2.connect(f); f.connect(g).connect(a.destination); o1.start(); o2.start();
+    return { stop(fade = .25) { const n = a.currentTime; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.linearRampToValueAtTime(0, n + fade); o1.stop(n + fade + .05); o2.stop(n + fade + .05); } };
+  },
+  fail() { if (SND.fail) return playFile(SND.fail); tone("sawtooth", 320, 45, 1.1, .16); tone("square", 90, 40, .9, .1, .05); },
+  success() { if (SND.success) return playFile(SND.success); tone("triangle", 220, 1760, .55, .14); tone("sine", 880, 2640, .7, .08, .08); }
+};
+/* while locked: links, keys and scrolling go nowhere (the button still works) */
+document.addEventListener("click", e => { if (cdLock && !e.target.closest(".pxbtn")) { e.preventDefault(); e.stopPropagation(); } }, true);
+document.addEventListener("keydown", e => { if (cdLock && !(document.activeElement === pxBtn && (e.key === "Enter" || e.key === " "))) { e.preventDefault(); e.stopPropagation(); } }, true);
+addEventListener("wheel", e => { if (cdLock) { e.preventDefault(); e.stopImmediatePropagation(); } }, { passive: false, capture: true });
+addEventListener("touchmove", e => { if (cdLock) e.preventDefault(); }, { passive: false, capture: true });
+
+function startCountdown() {
+  if (cd || switching || document.body.dataset.page !== "home") return;
+  cdLock = true; document.documentElement.classList.add("cd-lock");
+  const box = document.createElement("div"); box.className = "cd";
+  box.innerHTML = '<div class="cd-tint"></div><div class="cd-red"></div><canvas class="cd-num"></canvas>';
+  document.body.appendChild(box);
+  const tint = $(".cd-tint", box), red = $(".cd-red", box), num = $(".cd-num", box);
+  const br = pxBtn.getBoundingClientRect(), ox = br.left + br.width / 2, oy = br.top + br.height / 2;
+  box.style.setProperty("--ox", ox + "px"); box.style.setProperty("--oy", oy + "px");
+  const stage = $(".p-hero") || $("#hero"), sr = stage.getBoundingClientRect();
+  stage.style.transformOrigin = `${ox - sr.left}px ${oy - sr.top}px`;
+  const noise = $(".hero-noise"), line = $(".hero-h"), calmMode = calm();
+  const cell = Math.max(10, Math.floor(Math.min(innerHeight * .52 / 7, innerWidth * .62 / 11)));
+  const T = 10000, t0 = performance.now();
+  let last = -1, beatAt = t0, pv = 0, raf = 0, file = null, drone = null;
+  audio_();
+  if (SND.countdown) file = playFile(SND.countdown); else drone = calmMode ? null : sfx.drone();
+  const frame = t => {
+    const e = t - t0, k = Math.min(1, e / T), n = Math.max(0, Math.ceil((T - e) / 1000));
+    if (n !== last) {
+      last = n; drawPixelText(num, n ? String(n) : "", ox, innerWidth < 768 ? br.bottom + cell * 3.5 + 18 : Math.max(oy, cell * 3.5 + 24), cell, n <= 3 ? "rgba(227,20,28,.95)" : "rgba(242,242,238,.9)");
+      if (!SND.countdown && n) sfx.tick(k);
+      if (!calmMode) G.fromTo(num, { scale: 1.06 }, { scale: 1, duration: .45, ease: "power2.out", transformOrigin: `${ox}px ${oy}px` });
+    }
+    if (!calmMode) {
+      const gap = 1000 - 640 * k * k;
+      if (t - beatAt > gap) { beatAt = t; pv = 1; if (!SND.countdown) sfx.beat(k); }
+      pv *= .9;
+      const ink = Math.pow(k, 1.5);
+      tint.style.opacity = (ink * .75 + pv * .08 * k).toFixed(3);
+      red.style.opacity = (Math.min(1, ink * 1.05 + pv * .22 * (.3 + k))).toFixed(3);
+      const sh = k > .7 ? (k - .7) / .3 * 5 : 0, z = 1 + .16 * Math.pow(k, 2.2) + pv * .006 * (1 + k);
+      stage.style.transform = `translate(${((Math.random() - .5) * sh).toFixed(2)}px,${((Math.random() - .5) * sh).toFixed(2)}px) scale(${z.toFixed(4)})`;
+      if (noise) noise.style.opacity = (.38 + .5 * k).toFixed(3);
+      if (line && k > .35 && Math.random() < .025 * k) { line.classList.add("glx"); setTimeout(() => line.classList.remove("glx"), 70 + Math.random() * 90); }
+    }
+    if (e >= T) { stop("fail"); return; }
+    raf = requestAnimationFrame(frame);
+  };
+  const reset = (dur) => {
+    if (dur) {
+      G.to([tint, red], { opacity: 0, duration: dur, ease: "power2.out" });
+      G.to(stage, { scale: 1, x: 0, y: 0, duration: dur * 1.6, ease: "elastic.out(1,.5)", onComplete: () => { stage.style.transform = ""; } });
+    } else { stage.style.transform = ""; }
+    if (noise) G.to(noise, { opacity: .38, duration: dur || .01 });
+  };
+  const stop = how => {
+    if (!cd) return;
+    cancelAnimationFrame(raf); cd = null; cdLock = false; document.documentElement.classList.remove("cd-lock");
+    if (drone) drone.stop(how === "success" ? .15 : .4); if (file) { file.pause(); }
+    stage.style.transform = stage.style.transform.replace(/translate\([^)]*\)\s*/, "");
+    if (how === "success") {
+      sfx.success(); drawPixelText(num, "", 0, 0, 1, "#fff"); reset(.35);
+      setTimeout(() => box.remove(), 700);
+    } else if (how === "fail") {
+      sfx.fail(); reset(.7);
+      drawPixelText(num, "TOO LATE.", innerWidth / 2, oy, Math.max(6, Math.floor(innerWidth * .78 / 53)), "rgba(227,20,28,.95)");
+      G.fromTo(num, { opacity: 1 }, { opacity: 0, duration: .5, delay: 1.2, onComplete: () => box.remove() });
+      dropAway();
+    } else { reset(0); box.remove(); }
+  };
+  cd = { stop };
+  raf = requestAnimationFrame(frame);
+}
 
 /* the switch itself */
 let switching = false;
 pxBtn.addEventListener("click", () => {
   if (switching) return; switching = true;
+  if (cd) cd.stop("success");
   drawPxButton(true); setTimeout(() => drawPxButton(false), 140);
   const r = pxBtn.getBoundingClientRect(), ox = r.left + r.width / 2, oy = r.top + r.height / 2;
   const flip = () => { document.documentElement.classList.toggle("px"); dropAway(true); noIntro = true; render(current); noIntro = false; brandMode(); if (window.PIX) $$(".pxd").forEach(n => { n._seen = 1; n._pix && n._pix.show(); }); };

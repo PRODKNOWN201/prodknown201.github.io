@@ -764,3 +764,14 @@ html.px .hero .markbox{margin-left:auto;margin-right:auto}
 .px-inside{position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:150;pointer-events:none;background:transparent}
 .px-tearedge{position:fixed;inset:0;width:100vw;height:100vh;z-index:151;pointer-events:none}
 html.still .cursor,html.still .pxbtn{display:none!important}
+
+/* countdown pressure */
+.cd{position:fixed;inset:0;z-index:117;pointer-events:none}
+.cd-tint{position:absolute;inset:0;background:#9a0010;mix-blend-mode:color;opacity:0}
+.cd-red{position:absolute;inset:0;opacity:0;
+  background:radial-gradient(circle at var(--ox) var(--oy),rgba(110,0,6,0) 0%,rgba(110,0,6,0) 14%,rgba(120,0,8,.45) 40%,rgba(140,0,10,.86) 72%,rgba(70,0,4,.97) 100%)}
+.cd-num{position:absolute;inset:0;width:100vw;height:100vh;z-index:2}
+html.cd-lock,html.cd-lock body{overflow:hidden!important;overscroll-behavior:none}
+html.cd-lock body{touch-action:none}
+html.cd-lock .pxbtn{touch-action:manipulation}
+.hero-h.glx{transform:translate(6px,-3px) skewX(-10deg);text-shadow:-4px 0 rgba(227,20,28,.8),4px 0 rgba(255,255,255,.35)}
