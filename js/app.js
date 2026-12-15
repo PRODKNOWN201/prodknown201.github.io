@@ -1221,12 +1221,12 @@ function drawPxButton(pressed) {
 drawPxButton(false);
 let btnUp = false;
 function dropIn() {
-  if (btnUp) return; btnUp = true; drawPxButton(false); pxBtn.hidden = false;
+  if (btnUp) return; btnUp = true; drawPxButton(false); pxBtn.hidden = false; prepInside();
   if (calm()) { G.set(pxBtn, { xPercent: -50, y: innerHeight * .24 }); return; }
   G.fromTo(pxBtn, { xPercent: -50, y: -160, rotation: -8 }, { y: innerHeight * .24, rotation: 0, duration: 1.05, ease: "bounce.out" });
 }
 function dropAway(now) {
-  if (!btnUp) return; btnUp = false;
+  if (!btnUp) return; btnUp = false; if (!switching) setTimeout(() => { if (!btnUp && !switching) killInside(); }, 500);
   if (now || calm()) { G.killTweensOf(pxBtn); pxBtn.hidden = true; return; }
   G.to(pxBtn, { y: -160, duration: .45, ease: "power3.in", onComplete: () => { if (!btnUp) pxBtn.hidden = true; } });
 }
@@ -1264,8 +1264,83 @@ pxBtn.addEventListener("click", () => {
   const r = pxBtn.getBoundingClientRect(), ox = r.left + r.width / 2, oy = r.top + r.height / 2;
   const flip = () => { document.documentElement.classList.toggle("px"); dropAway(true); noIntro = true; render(current); noIntro = false; brandMode(); if (window.PIX) $$(".pxd").forEach(n => { n._seen = 1; n._pix && n._pix.show(); }); };
   if (calm()) { flip(); switching = false; return; }
-  setTimeout(() => shatter(ox, oy, flip, () => switching = false), 160);
+  setTimeout(() => {
+    if (inside && inside._ready) tear(ox, oy, flip, () => switching = false);
+    else if (inside) { const t0 = performance.now(); const wait = () => { if (inside && inside._ready) tear(ox, oy, flip, () => switching = false); else if (performance.now() - t0 > 2500) { killInside(); shatter(ox, oy, flip, () => switching = false); } else setTimeout(wait, 60); }; wait(); }
+    else shatter(ox, oy, flip, () => switching = false);
+  }, 160);
 });
+
+/* ---------- the tear ----------
+   The other design is loaded ahead of time in a frame laid over the page but
+   cut to nothing. On press the page splits from the button: a hairline crack
+   runs up and down, then the edges pull apart and the other design shows
+   through the opening, live. Torn fibres and a soft shadow line the edges.
+   When the opening covers the screen the page itself switches underneath and
+   the frame is removed. */
+let inside = null;
+function prepInside() {
+  if (inside || calm()) return;
+  const f = document.createElement("iframe");
+  f.className = "px-inside"; f.setAttribute("aria-hidden", "true"); f.tabIndex = -1;
+  f.src = location.pathname + "?px=" + (PX() ? 0 : 1) + "&still=1#home";
+  f.style.clipPath = "polygon(0 0,0 0,0 0)";
+  f.addEventListener("load", () => setTimeout(() => { f._ready = true; }, 450), { once: true });
+  document.body.appendChild(f); inside = f;
+}
+function killInside() { if (inside) { inside.remove(); inside = null; } }
+function tear(ox, oy, mid, end) {
+  const f = inside, W = innerWidth, H = innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  const cv = document.createElement("canvas"); cv.className = "px-tearedge"; cv.width = W * dpr; cv.height = H * dpr;
+  document.body.appendChild(cv); const c = cv.getContext("2d"); c.scale(dpr, dpr);
+  /* a fixed jagged profile for each lip of the tear */
+  const N = 120, L = [], R = [];
+  let a = 0, b = 0;
+  for (let i = 0; i <= N; i++) { a = a * .55 + (Math.random() * 2 - 1) * .9; b = b * .55 + (Math.random() * 2 - 1) * .9; L.push(a); R.push(b); }
+  const fib = Array.from({ length: N + 1 }, () => Math.random());
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const CRACK = 520, OPEN = 1650, t0 = performance.now(), far = Math.max(ox, W - ox) * 1.25;
+  const edges = (p, o) => {
+    /* p: crack length 0..1, o: opening 0..1 */
+    const reach = p * Math.max(oy, H - oy) * 1.05 + o * H, wmax = Math.pow(o, 1.5) * far, lp = [], rp = [];
+    for (let i = 0; i <= N; i++) {
+      const y = i / N * H, d = Math.abs(y - oy);
+      let w = 0;
+      if (d < reach) { const k = 1 - d / Math.max(1, reach); w = wmax * Math.pow(Math.max(0, k), .9 * (1 - o) + .02) + 1.2; }
+      const j = Math.min(1, w / 14) * 9;
+      lp.push([ox - w * (1 + .1 * L[i]) - j * L[i], y]); rp.push([ox + w * (1 + .1 * R[i]) + j * R[i], y]);
+    }
+    return [lp, rp];
+  };
+  let swapped = false;
+  const frame = t => {
+    const e = t - t0, p = Math.min(1, e / CRACK), o = ease(Math.min(1, Math.max(0, (e - CRACK * .55) / OPEN)));
+    const [lp, rp] = edges(p, o);
+    const poly = lp.concat(rp.slice().reverse());
+    f.style.clipPath = "polygon(" + poly.map(q => q[0].toFixed(1) + "px " + q[1].toFixed(1) + "px").join(",") + ")";
+    c.clearRect(0, 0, W, H);
+    if (o < 1) {
+      /* shadow just inside the opening */
+      c.save(); c.beginPath(); poly.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.clip();
+      c.strokeStyle = "rgba(0,0,0,.55)"; c.lineWidth = 26; c.shadowColor = "rgba(0,0,0,.8)"; c.shadowBlur = 22;
+      [lp, rp].forEach(side => { c.beginPath(); side.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.stroke(); });
+      c.restore();
+      /* torn fibres along both lips */
+      [[lp, -1], [rp, 1]].forEach(([side, dir]) => {
+        c.beginPath(); side.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]));
+        c.strokeStyle = "rgba(235,235,228,.85)"; c.lineWidth = 1.6; c.stroke();
+        c.fillStyle = "rgba(235,235,228,.55)";
+        side.forEach((q, i) => { if (fib[i] < .55) return; const len = 2 + fib[i] * 7; c.fillRect(q[0] + (dir < 0 ? -len : 0), q[1] - .6, len, 1.2); });
+      });
+    }
+    if (e < CRACK * .55 + OPEN) { requestAnimationFrame(frame); return; }
+    if (!swapped) {
+      swapped = true; f.style.clipPath = "none"; mid();
+      requestAnimationFrame(() => requestAnimationFrame(() => { cv.remove(); killInside(); end(); }));
+    }
+  };
+  requestAnimationFrame(frame);
+}
 function shatter(ox, oy, mid, end) {
   /* a monochrome pixel iris: square cells grow out of the button as a soft
      wave (bright at the leading edge, settling to black), the site swaps
@@ -1312,5 +1387,10 @@ function closeSheet() {}
 $$(".links a span").forEach(s => s.dataset.t = s.textContent);
 
 mqReduce.addEventListener?.("change", () => render(parse()));
+/* ?px=1 opens in pixel mode, ?still=1 skips entrances (used for the page seen through the tear) */
+const QS = new URLSearchParams(location.search);
+if (QS.get("px") === "1") document.documentElement.classList.add("px");
+if (QS.has("still")) { noIntro = true; document.documentElement.classList.add("still"); }
 go(true);
+if (PX()) (document.fonts ? document.fonts.ready : Promise.resolve()).then(brandMode);
 }

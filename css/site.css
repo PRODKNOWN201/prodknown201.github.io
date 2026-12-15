@@ -759,3 +759,8 @@ html.px .sel-bg::after{background:linear-gradient(180deg,#000 0%,rgba(0,0,0,.2) 
 
 /* pixel mode: the wordmark sits centred */
 html.px .hero .markbox{margin-left:auto;margin-right:auto}
+
+/* the tear */
+.px-inside{position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:150;pointer-events:none;background:transparent}
+.px-tearedge{position:fixed;inset:0;width:100vw;height:100vh;z-index:151;pointer-events:none}
+html.still .cursor,html.still .pxbtn{display:none!important}
