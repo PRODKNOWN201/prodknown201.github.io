@@ -3,7 +3,7 @@
    Display type is the page's own grotesk, re-drawn as square cells (js/pix.js). */
 :root{
   color-scheme:dark;
-  --bg:#131513;--fg:#fff;--mute:#888;--line:#333;--alt:#fff;
+  --bg:#131513;--fg:#fff;--mute:#888;--line:#333;--alt:#CCCBC7;
   --display:"Inter Tight","Neue Montreal","Helvetica Neue",Helvetica,Arial,sans-serif;
   --body:"Inter","Pretendard Variable",Pretendard,"Helvetica Neue",Arial,sans-serif;
   --kr:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo",sans-serif;
@@ -138,7 +138,7 @@ a:hover .arrow,button:hover .arrow{transform:translateX(5px)}
 /* statement — alt white ground */
 .alt{background:var(--alt);color:#000}
 .alt .mute{color:#5a5a5a}
-.alt .rule{background:#d0d0d0}
+.alt .rule{background:#a9a8a4}
 .stmt{padding-block:clamp(80px,13vw,200px)}
 .stmt h2{grid-column:1/13;margin:0;font:800 clamp(56px,13.5vw,240px)/.82 var(--display);letter-spacing:-.065em}
 .stmt h2 .in{padding-left:12.5%}
@@ -440,8 +440,8 @@ body.decked .dots{display:flex;flex-direction:column;gap:2px;position:fixed;righ
 .fp-noise{position:fixed;inset:0;width:100vw;height:100vh;z-index:96;pointer-events:none;image-rendering:pixelated;mix-blend-mode:screen}
 .hline{position:absolute;left:max(var(--g),env(safe-area-inset-left));right:max(var(--g),env(safe-area-inset-right));bottom:38%;height:1px;background:#fff;transform-origin:left;z-index:3}
 .markbox .slice{position:absolute;left:max(var(--g),env(safe-area-inset-left));right:max(var(--g),env(safe-area-inset-right));bottom:0;margin:0;pointer-events:none}
-.fp-dot{position:fixed;left:50%;top:50%;border-radius:50%;background:#fff;z-index:95;pointer-events:none}
-.fp-veil{position:fixed;inset:0;background:#fff;z-index:95;pointer-events:none}
+.fp-dot{position:fixed;left:50%;top:50%;border-radius:50%;background:var(--alt);z-index:95;pointer-events:none}
+.fp-veil{position:fixed;inset:0;background:var(--alt);z-index:95;pointer-events:none}
 
 /* end panel: contact call-to-action (Instagram first, email second) */
 .band::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(19,21,19,.15) 0%,rgba(19,21,19,.35) 45%,rgba(19,21,19,.92) 100%);pointer-events:none}
@@ -718,3 +718,8 @@ body.decked .p-sel .sel-stage .fcols{margin-right:34px!important}
 @media (prefers-reduced-motion:reduce){.feat-hint i{animation:none}}
 .fcol{-webkit-user-drag:none;user-select:none}
 .sel-stage .fcols{overflow:hidden}
+
+/* light pages sit on a 20% grey (#CCCBC7) instead of pure white: easier on the eyes after the dark pages */
+.ab3 .ab-table>div{border-bottom-color:#aaa9a5}
+.ab3 .ab-side .lang button{border-color:#a9a8a4}
+.alt .pr li,.alt .pr .rule,.alt hr{border-color:#aaa9a5}

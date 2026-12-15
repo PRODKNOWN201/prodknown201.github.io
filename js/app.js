@@ -797,7 +797,7 @@ function deck() {
     const from = idx; idx = i;
     const mark_ = () => dots.forEach((b, k) => b.toggleAttribute("aria-current", k === idx));
     if (!calm() && from === 0 && i === 1) { const m = innerWidth < 768; lock = performance.now() + (m ? 760 : 1500); (m ? signalInLite : signalIn)(d, panels[1], show); mark_(); return; }
-    if (!calm() && from === 1 && i === 2) { lock = performance.now() + 1700; lightIn(d, panels[2], show); mark_(); return; }
+    if (!calm() && from === 1 && i === 2) { lock = performance.now() + 2100; lightIn(d, panels[2], show); mark_(); return; }
     if (!calm() && from === 2 && i === 3) { lock = performance.now() + 1500; focusIn(d, panels[3], show); mark_(); return; }
     if (!calm() && from === 1 && i === 0) { const m = innerWidth < 768; lock = performance.now() + (m ? 760 : 1500); (m ? signalInLite : signalIn)(d, panels[0], show); mark_(); return; }
     if (!calm() && from === 2 && i === 1) { lock = performance.now() + 1700; lightOut(d, panels[1], show); mark_(); return; }
@@ -881,9 +881,9 @@ function lightIn(deckEl, panel, show) {
   const tl = G.timeline();
   if (homeO) tl.to(homeO, { shrink: 0, duration: .6, ease: "power3.in" });
   tl.to(dot, { scale: .012, duration: .12, ease: "power2.out" }, "-=.12")
-    .to(dot, { scale: 1, duration: .75, ease: "expo.inOut" }, "+=.05")
+    .to(dot, { scale: 1, duration: 1.05, ease: "power3.inOut" }, "+=.05")
     .add(() => { jump(deckEl, show); if (homeO) homeO.shrink = 1; })
-    .to(dot, { opacity: 0, duration: .25, onComplete: () => dot.remove() })
+    .to(dot, { opacity: 0, duration: .45, ease: "power1.out", onComplete: () => dot.remove() })
     .add(() => { if (PX()) G.fromTo($$("[data-rev]", panel), { opacity: 0 }, { opacity: 1, duration: .5, ease: "steps(5)", stagger: .08 });
       else { G.fromTo($$(".ln>span", panel), { yPercent: 108 }, { yPercent: 0, duration: 1.1, ease: "expo.out", stagger: .08 }); G.fromTo($$("[data-rev]", panel), { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: .8, ease: "power3.out", stagger: .08, delay: .3 }); } }, "-=.25");
 }
