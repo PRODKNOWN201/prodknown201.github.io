@@ -86,6 +86,7 @@ pages.home = () => `
         <span class="ftt">${esc(w.title)}</span>
         <span class="frole">KNOWN — ${w.roles.map(r => esc(roleLabel[r] || r)).join(" / ")}</span>
         <span class="mono mute fal">${w.album ? esc(w.album) + " · " : ""}${w.year || ""}</span>
+        ${w.yt ? `<span class="fpl mono" role="button" tabindex="0" data-yt="${esc(w.yt)}" aria-label="${esc(w.title)} 영상 재생"><i class="pb" aria-hidden="true">▶</i><span class="fpl-t">Play video</span><span class="fpl-s" aria-hidden="true">YouTube</span></span>` : ""}
         <span class="mono fgo">View credit →</span>
       </span>
     </a>`).join("")}
@@ -166,7 +167,7 @@ function infoHTML(w) {
     <p class="by">${esc(w.artist)}${w.album ? `<span class="mute"> — ${esc(w.album)}${w.note ? ` (${esc(w.note)})` : ""}</span>` : ""}</p>
     <p class="role">${w.roles.length ? w.roles.map(r => esc(roleLabel[r] || r)).join(" / ") : '<span class="mute">Role to be confirmed</span>'}</p>
     ${tracks}
-    <p class="lk mono">${L.video ? `<a href="${esc(L.video)}" target="_blank" rel="noopener">YouTube ↗</a>` : w.live ? "" : `<a href="${esc(L.spotify || "https://open.spotify.com/search/" + q)}" target="_blank" rel="noopener">Spotify ↗</a><a href="${esc(L.youtube || "https://music.youtube.com/search?q=" + q)}" target="_blank" rel="noopener">YouTube Music ↗</a><a href="${esc(L.melon || "https://www.melon.com/search/total/index.htm?q=" + q)}" target="_blank" rel="noopener">Melon ↗</a>`}</p>`;
+    <p class="lk mono">${w.yt ? `<a href="https://www.youtube.com/watch?v=${esc(w.yt)}" target="_blank" rel="noopener">Video ↗</a>` : ""}${L.video ? `<a href="${esc(L.video)}" target="_blank" rel="noopener">YouTube ↗</a>` : w.live ? "" : `<a href="${esc(L.spotify || "https://open.spotify.com/search/" + q)}" target="_blank" rel="noopener">Spotify ↗</a><a href="${esc(L.youtube || "https://music.youtube.com/search?q=" + q)}" target="_blank" rel="noopener">YouTube Music ↗</a><a href="${esc(L.melon || "https://www.melon.com/search/total/index.htm?q=" + q)}" target="_blank" rel="noopener">Melon ↗</a>`}</p>`;
 }
 const idleHTML = n => `<p class="mono mute">KNOWN® — ${n} records</p><h3 class="idle">Pick a record</h3><p class="mono mute">Drag to spin · Click to read the credit</p>`;
 
@@ -735,11 +736,34 @@ function featCols() {
       if (touch && !c.classList.contains("open")) { e.preventDefault(); open(c); }
     });
   });
-  wrap.addEventListener("pointerleave", e => { if (e.pointerType !== "mouse" || drag) return; cols.forEach(x => x.classList.remove("open")); wrap.classList.remove("has-open"); });
+  /* video: the bar in the open column loads YouTube in the empty space above the title (only on press).
+     Phones hand the video to the YouTube app. Closing the column, lifting the layer or leaving the page stops it. */
+  const stopVid = c => { if (!c.classList.contains("vid")) return; const f = $(".fvid", c); if (f) f.remove(); c.classList.remove("vid"); const b = $(".fpl", c); if (b) { $(".fpl-t", b).textContent = "Play video"; $(".pb", b).textContent = "▶"; b.setAttribute("aria-pressed", "false"); } };
+  const stopAll = () => cols.forEach(stopVid);
+  const playVid = (c, b) => {
+    if (c.classList.contains("vid")) return stopVid(c);
+    if (touch || innerWidth < 768) return void window.open(`https://www.youtube.com/watch?v=${b.dataset.yt}`, "_blank", "noopener");
+    stopAll();
+    const v = document.createElement("span"); v.className = "fvid";
+    v.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(b.dataset.yt)}?autoplay=1&rel=0&modestbranding=1&playsinline=1" title="${esc(b.getAttribute("aria-label"))}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+    $(".fin", c).prepend(v); c.classList.add("vid");
+    $(".fpl-t", b).textContent = "Close video"; $(".pb", b).textContent = "✕"; b.setAttribute("aria-pressed", "true");
+  };
+  cols.forEach(c => {
+    const b = $(".fpl", c); if (!b) return;
+    const go = e => { e.preventDefault(); e.stopPropagation(); if (!c.classList.contains("open")) return; playVid(c, b); };
+    b.addEventListener("click", go);
+    b.addEventListener("pointerdown", e => e.stopPropagation());
+    b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") go(e); });
+    new MutationObserver(() => { if (!c.classList.contains("open")) stopVid(c); }).observe(c, { attributes: true, attributeFilter: ["class"] });
+  });
+  if ("IntersectionObserver" in window) new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) stopAll(); }), { threshold: .2 }).observe(stage);
+  addEventListener("hashchange", stopAll);
+  wrap.addEventListener("pointerleave", e => { if (e.pointerType !== "mouse" || drag || cols.some(x => x.classList.contains("vid"))) return; cols.forEach(x => x.classList.remove("open")); wrap.classList.remove("has-open"); });
   if (touch || innerWidth < 768) open(cols[0]);
   const H = () => stage.clientHeight + 120;
   const hide = () => {
-    if (!on || busy) return; on = false; busy = true; stage.classList.remove("feat-on"); stage.classList.add("feat-off");
+    if (!on || busy) return; stopAll(); on = false; busy = true; stage.classList.remove("feat-on"); stage.classList.add("feat-off");
     if (homeO) homeO.stopTour && homeO.stopTour();
     if (calm()) { G.set(cols, { y: -H(), opacity: 0 }); G.set(ring, { opacity: 1, scale: 1 }); busy = false; return; }
     G.to(cols, { y: -H(), opacity: 0, duration: .75, ease: "power3.in", stagger: { each: .07, from: "start" }, onComplete: () => busy = false });

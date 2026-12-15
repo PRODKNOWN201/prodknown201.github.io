@@ -53,15 +53,15 @@ window.KNOWN = {
   sounds: { countdown: "", fail: "", success: "" },
 
   WORKS: [
-    { id: "bff", featured: 1, title: "BFF (Best Friend Forever)", artist: "TREASURE", album: "THE SECOND STEP : CHAPTER ONE", note: "CD only", year: 2022,
+    { id: "bff", yt: "jrVsBjol0BE", featured: 1, title: "BFF (Best Friend Forever)", artist: "TREASURE", album: "THE SECOND STEP : CHAPTER ONE", note: "CD only", year: 2022,
       roles: ["Composition", "Arrangement"], cover: "covers/treasure-bff.jpg", selected: true },
-    { id: "polaroid", featured: 2, title: "POLAROID", artist: "i-dle", album: "I NEVER DIE", year: 2022,
+    { id: "polaroid", yt: "SaRWYXkWvZI", featured: 2, title: "POLAROID", artist: "i-dle", album: "I NEVER DIE", year: 2022,
       roles: ["Guitar"], cover: "covers/idle-polaroid.jpg", selected: true },
-    { id: "drink-it-up", featured: 3, title: "Drink It Up (Feat. pH-1)", artist: "YUQI", album: "YUQ1", year: 2024,
+    { id: "drink-it-up", yt: "EXUPDbFpx8c", featured: 3, title: "Drink It Up (Feat. pH-1)", artist: "YUQI", album: "YUQ1", year: 2024,
       roles: ["Guitar"], cover: "covers/yuqi-drink.jpg", selected: true },
-    { id: "rewind", year: 2025, date: "2025-06-22", featured: 4, title: "RE:WIND", artist: "时光代理人 (Link Click)", album: "Bilibili Animation",
+    { id: "rewind", yt: "C31ho5DTV9s", year: 2025, date: "2025-06-22", featured: 4, title: "RE:WIND", artist: "时光代理人 (Link Click)", album: "Bilibili Animation",
       roles: ["Composition", "Arrangement"], cover: "covers/linkclick-rewind.jpg", selected: true },
-    { id: "just-say-yes", year: 2026, date: "2026-07-08", featured: 5, title: "JUST SAY YES", artist: "AHOF (아홉)", album: "RUN TO YOU",
+    { id: "just-say-yes", yt: "GbnAHc2X5Is", year: 2026, date: "2026-07-08", featured: 5, title: "JUST SAY YES", artist: "AHOF (아홉)", album: "RUN TO YOU",
       roles: ["Guitar"], cover: "covers/ahof-jsy.jpg", selected: true },
 
     /* 아카이브 — 역할 미확인 항목은 roles 를 비워 두었습니다 (확인 후 입력) */

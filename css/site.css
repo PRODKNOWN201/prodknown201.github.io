@@ -748,3 +748,17 @@ html.px .igw.big{font-size:120px!important}
 html.px .igw.o{color:#5a5a5a;-webkit-text-stroke:0}
 html.px .igw.big{box-shadow:none}
 @media (max-width:767px){html.px .igw{font-size:48px!important}html.px .igw.big{font-size:60px!important}}
+
+/* featured video: a thin bar in the open column; pressed, YouTube opens in the space above the title */
+.fpl{pointer-events:auto;display:flex;align-items:center;gap:12px;width:100%;max-width:540px;margin-top:10px;padding:7px 12px 7px 7px;border:1px solid rgba(255,255,255,.5);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#fff;cursor:pointer;transition:border-color .25s,background .25s}
+.fpl .pb{width:28px;height:28px;flex:none;display:grid;place-items:center;background:#fff;color:#000;font-style:normal;font-size:10px}
+.fpl-s{margin-left:auto;opacity:.55}
+.fpl:hover{border-color:#fff;background:rgba(255,255,255,.08)}
+.fpl:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.fcol.vid .fpl{border-color:#fff}
+.fvid{pointer-events:auto;display:block;width:min(100%,580px,calc((100cqh - 330px) * 16 / 9));aspect-ratio:16/9;margin-bottom:auto;background:#000;box-shadow:0 18px 50px rgba(0,0,0,.5);animation:fvin .45s cubic-bezier(.2,.7,.2,1)}
+.fvid iframe{display:block;width:100%;height:100%;border:0}
+.fcol.vid .fin{top:clamp(18px,2vw,30px)}
+@keyframes fvin{from{opacity:0;transform:translateY(-10px)}}
+@media (max-width:767px){.fpl{padding:5px 10px 5px 5px}.fpl .pb{width:24px;height:24px}}
+@media (prefers-reduced-motion:reduce){.fvid{animation:none}}
