@@ -707,6 +707,8 @@ function heroBg() {
   removeEventListener("resize", heroBg._d || draw); heroBg._d = draw; addEventListener("resize", draw);
   if (!calm()) G.fromTo(cv, { opacity: 0 }, { opacity: 1, duration: 1.2, ease: "steps(6)" });
 }
+let lastMX = -1, lastMY = -1;
+addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; requestAnimationFrame(() => { lastMX = e.clientX; lastMY = e.clientY; }); }, { passive: true });
 /* featured layer: five columns sit in front of the archive ring. One opens at a
    time (hover / tap). Dragging the layer up (or the first scroll/swipe forward)
    sends the columns up and away and brings the ring forward; scrolling back
@@ -731,7 +733,13 @@ function featCols() {
     setTimeout(() => { const u = document.elementFromPoint(px_, py_); const cc = u && u.closest && u.closest(".fcol"); if (cc && cc !== c && wrap.contains(cc) && !drag) hoverOpen(cc); }, 680);
   };
   cols.forEach(c => {
-    c.addEventListener("pointerenter", e => { if (e.pointerType === "mouse" && !drag) { px_ = e.clientX; py_ = e.clientY; hoverOpen(c); } });
+    /* open only on a real mouse movement: when the page slides in under a still cursor the
+       browser reports the column as hovered, which must not open it */
+    c.addEventListener("pointermove", e => {
+      if (e.pointerType !== "mouse" || drag || c.classList.contains("open")) return;
+      if (e.clientX === lastMX && e.clientY === lastMY) return;
+      px_ = e.clientX; py_ = e.clientY; hoverOpen(c);
+    });
     c.addEventListener("focus", () => open(c));
     c.addEventListener("click", e => {
       if (moved > 6) { e.preventDefault(); return; }
