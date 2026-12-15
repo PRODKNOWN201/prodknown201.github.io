@@ -1132,15 +1132,25 @@ function drawPixelText(cv, str, cx, cy, cell, col) {
 }
 /* sound: your files if set in data.js, otherwise a small synth */
 let AC = null;
+/* one master volume for every sound on the site (the pixel-mode music and the effects).
+   Five steps: off + four bars, remembered between visits. */
+const VOL = (() => {
+  const LV = [0, .25, .5, .75, 1];
+  let lv = 2, last = 2;
+  try { const v = localStorage.getItem("known-vol"); if (v != null && LV[+v] != null) { lv = +v; last = lv || 2; } } catch (e) {}
+  return { LV, get level() { return lv; }, gain: () => LV[lv], set(n) { lv = n; if (n) last = n; try { localStorage.setItem("known-vol", n); } catch (e) {} }, last: () => last };
+})();
+let MASTER = null;
+function OUT() { const a = AC; if (!MASTER) { MASTER = a.createGain(); MASTER.gain.value = VOL.gain(); MASTER.connect(a.destination); } return MASTER; }
 function audio_() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch (e) { AC = null; } return AC; }
 const SND = D.sounds || {};
-function playFile(src, vol = .9) { try { const a = new Audio(src); a.volume = vol; a.play().catch(() => {}); return a; } catch (e) { return null; } }
+function playFile(src, vol = .9) { if (!VOL.gain()) return null; try { const a = new Audio(src); a.volume = Math.min(1, vol * VOL.gain()); a.play().catch(() => {}); return a; } catch (e) { return null; } }
 function tone(type, f0, f1, dur, vol, when = 0) {
   const a = AC; if (!a) return;
   const t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .05);
+  o.connect(g).connect(OUT()); o.start(t); o.stop(t + dur + .05);
 }
 const sfx = {
   beat(k) { tone("sine", 62, 38, .22, .5 + .35 * k); tone("sine", 52, 34, .2, .32 + .3 * k, .17); },
@@ -1151,12 +1161,73 @@ const sfx = {
     o1.type = o2.type = "sawtooth"; o1.frequency.value = 55; o2.frequency.value = 55.8;
     f.type = "lowpass"; f.frequency.setValueAtTime(140, t); f.frequency.exponentialRampToValueAtTime(1100, t + 10);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.11, t + 10);
-    o1.connect(f); o2.connect(f); f.connect(g).connect(a.destination); o1.start(); o2.start();
+    o1.connect(f); o2.connect(f); f.connect(g).connect(OUT()); o1.start(); o2.start();
     return { stop(fade = .25) { const n = a.currentTime; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.linearRampToValueAtTime(0, n + fade); o1.stop(n + fade + .05); o2.stop(n + fade + .05); } };
   },
   fail() { if (SND.fail) return playFile(SND.fail); tone("sawtooth", 320, 45, 1.1, .16); tone("square", 90, 40, .9, .1, .05); },
   success() { if (SND.success) return playFile(SND.success); tone("triangle", 220, 1760, .55, .14); tone("sine", 880, 2640, .7, .08, .08); }
 };
+/* ---------- pixel-mode music ----------
+   Starts with the switch into pixel mode (fades in), stops when leaving it,
+   pauses while the tab is hidden, ducks under the countdown. The little
+   speaker + four bars in the top bar set the volume for every sound. */
+const BGM = (() => {
+  let el = null, src = null, g = null, an = null, bins = null, on = false, duck = 1, raf = 0;
+  const target = () => (on && VOL.level ? .55 * duck : 0);
+  const build = () => {
+    if (el || !SND.bgm) return !!el;
+    el = new Audio(); el.src = SND.bgm; el.loop = true; el.preload = "auto"; el.crossOrigin = "anonymous";
+    const a = audio_();
+    if (a) { try { src = a.createMediaElementSource(el); g = a.createGain(); g.gain.value = 0; an = a.createAnalyser(); an.fftSize = 64; bins = new Uint8Array(an.frequencyBinCount); src.connect(g).connect(an).connect(OUT()); } catch (e) { src = null; } }
+    if (!src) el.volume = 0;
+    return true;
+  };
+  const ramp = (v, t) => {
+    if (g && AC) { const n = AC.currentTime; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.linearRampToValueAtTime(v, n + t); }
+    else if (el) G ? G.to(el, { volume: Math.min(1, v * VOL.gain()), duration: t, overwrite: true }) : el.volume = Math.min(1, v * VOL.gain());
+  };
+  const play = () => { if (!el || document.hidden || !VOL.level) return; audio_(); const p = el.play(); if (p) p.catch(() => armGesture()); };
+  let armed = false;
+  const armGesture = () => { if (armed) return; armed = true; const go = () => { armed = false; removeEventListener("pointerdown", go, true); removeEventListener("keydown", go, true); if (on) { play(); ramp(target(), 1.5); } }; addEventListener("pointerdown", go, true); addEventListener("keydown", go, true); };
+  const meter = () => {
+    cancelAnimationFrame(raf);
+    const bars = $$("#vol .vb i");
+    const tick = () => {
+      if (an && on && el && !el.paused && !calm()) {
+        an.getByteFrequencyData(bins);
+        bars.forEach((b, i) => { const k = bins[[1, 3, 6, 11][i]] / 255; b.style.setProperty("--j", (.45 + .55 * k).toFixed(2)); });
+        raf = requestAnimationFrame(tick);
+      } else bars.forEach(b => b.style.removeProperty("--j"));
+    };
+    raf = requestAnimationFrame(tick);
+  };
+  /* called inside the click that flips the mode, so phones allow playback */
+  const prime = () => { if (!build()) return; const p = el.play(); if (p) p.then(() => { if (!on) el.pause(); }).catch(() => {}); };
+  const start = () => { if (!build()) return; on = true; if (!VOL.level) return; play(); ramp(target(), 1.8); meter(); };
+  const stop = () => { on = false; if (!el) return; ramp(0, .6); setTimeout(() => { if (!on && el) el.pause(); }, 650); };
+  const sync = () => { if (!el) return; if (on && VOL.level) { if (el.paused) play(); ramp(target(), .25); meter(); } else { ramp(0, .25); if (!VOL.level) setTimeout(() => { if (!VOL.level && el) el.pause(); }, 300); } };
+  document.addEventListener("visibilitychange", () => { if (!el) return; if (document.hidden) el.pause(); else if (on && VOL.level) { play(); meter(); } });
+  return { prime, start, stop, sync, duck(d) { duck = d ? .3 : 1; if (el && on) ramp(target(), d ? .4 : 1); } };
+})();
+function setVolume(n) {
+  VOL.set(n);
+  if (MASTER && AC) { const t = AC.currentTime; MASTER.gain.cancelScheduledValues(t); MASTER.gain.setValueAtTime(MASTER.gain.value, t); MASTER.gain.linearRampToValueAtTime(VOL.gain(), t + .15); }
+  BGM.sync(); drawVol();
+}
+function drawVol() {
+  const v = $("#vol"); if (!v) return; const n = VOL.level;
+  v.classList.toggle("muted", !n);
+  $$(".vb", v).forEach(b => { const l = +b.dataset.l; b.classList.toggle("on", l <= n); b.setAttribute("aria-pressed", l === n ? "true" : "false"); });
+  const s = $(".vol-spk", v); s.setAttribute("aria-pressed", n ? "false" : "true"); s.setAttribute("aria-label", n ? "소리 끄기" : "소리 켜기");
+}
+(() => {
+  const v = $("#vol"); if (!v) return;
+  $(".vol-spk", v).addEventListener("click", () => setVolume(VOL.level ? 0 : VOL.last()));
+  $$(".vb", v).forEach(b => b.addEventListener("click", () => { const l = +b.dataset.l; setVolume(VOL.level === l && l === 1 ? 0 : l); }));
+  addEventListener("keydown", e => { if ((e.key === "m" || e.key === "M") && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.closest("input,textarea") && PX()) setVolume(VOL.level ? 0 : VOL.last()); });
+  drawVol();
+})();
+
 /* while locked: links, keys and scrolling go nowhere (the button still works) */
 document.addEventListener("click", e => { if (cdLock && !e.target.closest(".pxbtn")) { e.preventDefault(); e.stopPropagation(); } }, true);
 document.addEventListener("keydown", e => {
@@ -1167,7 +1238,7 @@ addEventListener("touchmove", e => { if (cdLock) e.preventDefault(); }, { passiv
 
 function startCountdown() {
   if (cd || switching || document.body.dataset.page !== "home") return;
-  cdLock = true; document.documentElement.classList.add("cd-lock");
+  cdLock = true; document.documentElement.classList.add("cd-lock"); BGM.duck(true);
   const box = document.createElement("div"); box.className = "cd";
   box.innerHTML = '<div class="cd-tint"></div><div class="cd-red"></div><canvas class="cd-num"></canvas>';
   document.body.appendChild(box);
@@ -1213,7 +1284,7 @@ function startCountdown() {
   };
   const stop = how => {
     if (!cd) return;
-    cancelAnimationFrame(raf); cd = null; cdLock = false; document.documentElement.classList.remove("cd-lock");
+    cancelAnimationFrame(raf); cd = null; cdLock = false; document.documentElement.classList.remove("cd-lock"); BGM.duck(false);
     if (drone) drone.stop(how === "success" ? .15 : .4); if (file) { file.pause(); }
     stage.style.transform = stage.style.transform.replace(/translate\([^)]*\)\s*/, "");
     if (how === "success") {
@@ -1237,10 +1308,11 @@ let switching = false;
 pxBtn.addEventListener("click", () => {
   if (toy.dragged || toy.dead) return;
   if (switching) return; switching = true; stopToy();
+  if (!PX()) BGM.prime();
   if (cd) cd.stop("success");
   drawPxButton(true); setTimeout(() => drawPxButton(false), 140);
   const r = pxBtn.getBoundingClientRect(), ox = r.left + r.width / 2, oy = r.top + r.height / 2;
-  const flip = () => { document.documentElement.classList.toggle("px"); dropAway(true); noIntro = true; render(current); noIntro = false; brandMode(); if (window.PIX) $$(".pxd").forEach(n => { n._seen = 1; n._pix && n._pix.show(); }); };
+  const flip = () => { document.documentElement.classList.toggle("px"); PX() ? BGM.start() : BGM.stop(); dropAway(true); noIntro = true; render(current); noIntro = false; brandMode(); if (window.PIX) $$(".pxd").forEach(n => { n._seen = 1; n._pix && n._pix.show(); }); };
   if (calm()) { flip(); switching = false; return; }
   setTimeout(() => {
     if (inside && inside._ready) tear(ox, oy, flip, () => switching = false);
@@ -1270,7 +1342,7 @@ function noiseBurst(dur, freq, vol) {
   for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.5);
   const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
   src.buffer = buf; f.type = "bandpass"; f.frequency.value = freq; f.Q.value = .7; g.gain.value = vol;
-  src.connect(f).connect(g).connect(a.destination); src.start();
+  src.connect(f).connect(g).connect(OUT()); src.start();
 }
 function toyPlace() { G.set(pxBtn, { x: toy.cx - toy.bx, y: toy.cy - toy.by, rotation: toy.rot }); }
 function toyMeasure() {
@@ -1519,6 +1591,7 @@ mqReduce.addEventListener?.("change", () => render(parse()));
 const QS = new URLSearchParams(location.search);
 if (QS.get("px") === "1") document.documentElement.classList.add("px");
 if (QS.has("still")) { noIntro = true; document.documentElement.classList.add("still"); }
+if (PX() && !QS.has("still")) BGM.start();
 go(true);
 if (PX()) (document.fonts ? document.fonts.ready : Promise.resolve()).then(brandMode);
 }

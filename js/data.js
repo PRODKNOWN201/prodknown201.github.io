@@ -51,7 +51,8 @@ window.KNOWN = {
      or put your own files in sound/ and write their paths here, e.g. "sound/countdown.mp3".
      hit / crack / shatter: the button bumping a wall, cracking, and breaking apart.
      countdown: exactly 10 s · fail: 1–2 s (time ran out) · success: 1–2 s (button pressed) */
-  sounds: { countdown: "", fail: "", success: "", hit: "", crack: "", shatter: "" },
+  /* bgm: the music that plays in pixel mode (made by KNOWN). Swap the file to change it, or "" for none. */
+  sounds: { bgm: "audio/pixel-bgm.mp3", countdown: "", fail: "", success: "", hit: "", crack: "", shatter: "" },
 
   WORKS: [
     { id: "bff", yt: "jrVsBjol0BE", featured: 1, title: "BFF (Best Friend Forever)", artist: "TREASURE", album: "THE SECOND STEP : CHAPTER ONE", note: "CD only", year: 2022,
