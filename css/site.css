@@ -58,7 +58,7 @@ img{display:block;max-width:100%}
 /* ---------- atmosphere ---------- */
 .grain{position:fixed;inset:-50%;z-index:90;pointer-events:none;background:url(../img/grain.jpg);background-size:350px;opacity:.07;mix-blend-mode:overlay;animation:grain .9s steps(5) infinite}
 @keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,3%)}}
-.cursor{position:fixed;left:0;top:0;z-index:120;pointer-events:none;mix-blend-mode:difference;display:none}
+.cursor{position:fixed;left:0;top:0;z-index:1000;pointer-events:none;mix-blend-mode:difference;display:none}
 .cursor i{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#fff;transition:width .35s var(--ease),height .35s var(--ease),margin .35s var(--ease)}
 .cursor b{position:absolute;left:14px;top:10px;white-space:nowrap;color:#fff;opacity:0;transition:opacity .2s}
 .cursor.on i{width:64px;height:64px;margin:-32px 0 0 -32px}
