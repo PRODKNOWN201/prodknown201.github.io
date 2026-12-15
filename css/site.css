@@ -362,7 +362,7 @@ body.decked .home-sel{padding-top:0}
 .dots{display:none}
 body.decked{overflow:hidden}
 body.decked .fp{position:fixed;inset:0;transition:transform 1.2s cubic-bezier(.65,0,.35,1);will-change:transform}
-body.decked .panel{height:var(--ph,100vh);overflow:hidden;position:relative}
+body.decked .panel{height:var(--ph,100vh);overflow:hidden;position:relative;box-sizing:border-box}
 body.decked .p-sel{display:flex;flex-direction:column;justify-content:center;padding-top:var(--nav)}
 body.decked .p-sel .home-sel{width:100%}
 body.decked .p-sel .h1{font-size:clamp(48px,7.5vw,128px)}
@@ -662,7 +662,7 @@ body.decked .p-sel .sel-stage .fcols{margin-right:34px!important}
 .fcol.open .fin{right:calc(min(100cqh - 56px, 58cqw) + clamp(18px,2vw,32px) + 28px)}
 .fcol.open::after{background:linear-gradient(90deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,.15) 55%,rgba(0,0,0,0) 100%)}
 @media (max-width:767px){
-  .fsq{right:auto;left:16px;top:14px;height:min(100cqh - 150px, 62cqw);transform:scale(.94)}
+  .fsq{right:auto;left:16px;top:14px;height:max(80px, min(100cqh - var(--finh,200px) - 44px, 62cqw));transform:scale(.94)}
   .fcol.open .fsq{transform:none}
   .fcol.open .fin{right:16px}
   .fcol.open .fno{left:auto;right:14px}
@@ -798,3 +798,22 @@ html.still .vol{display:none!important}
 .vol-spk:hover svg{opacity:.75}
 .vol button:focus-visible{outline:1px solid #fff;outline-offset:-2px}
 @media(max-width:767px){.vol{grid-column:9/12;margin-right:0}.vol-spk{width:44px;height:52px}.vol-bars{height:52px}.vol .vb{width:18px;height:52px;padding-bottom:14px}}
+
+/* phones: the text of an open featured work sits on a dark ground of its own, never on the cover */
+@media (max-width:767px){
+  .fcol.open::after{background:linear-gradient(180deg,rgba(0,0,0,.15) 0%,rgba(0,0,0,.55) 45%,rgba(0,0,0,.85) 100%)}
+  .fcol.open .fimg .fbg{filter:blur(30px) brightness(.3) saturate(1.1)}
+  .fin{text-shadow:0 1px 10px rgba(0,0,0,.6)}
+  .fin .ftt{font-size:24px;line-height:1.02}
+}
+/* phones, Selected works: a one-line header so the five works get the height; the page dots step aside */
+@media (max-width:767px){
+  body.decked .p-sel .sel-top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+  body.decked .p-sel .sel-top .h1{font-size:clamp(26px,7.8vw,38px);margin:0;white-space:nowrap}
+  body.decked .p-sel .sel-top .wk-meta{display:flex;align-items:baseline;gap:6px;margin:0 0 4px}
+  body.decked .p-sel .sel-top .wk-meta b{font-size:22px}
+  body.decked .p-sel .sel-top .wk-meta span{font-size:10px;line-height:1.3}
+  body.decked .p-sel .orbit{height:calc(var(--ph,100vh) - var(--nav) - 104px)}
+  body.decked .p-sel .fcols.has-open .fcol:not(.open){flex-grow:.42}
+  #dots:has([data-go="1"][aria-current]){opacity:0;pointer-events:none}
+}

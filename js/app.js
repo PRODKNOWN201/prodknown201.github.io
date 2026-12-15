@@ -708,9 +708,12 @@ function featCols() {
   const stage = $(".sel-stage"), wrap = $(".fcols"); if (!stage || !wrap) { FL.ready = () => false; return; }
   const cols = $$(".fcol", wrap), ring = $(".orbit", stage), touch = matchMedia("(hover: none)").matches;
   let on = true, busy = false;
+  /* phones: the cover is sized to leave room for the text below it, so they never overlap */
+  const fitText = c => { const f = $(".fin", c); if (f) c.style.setProperty("--finh", f.scrollHeight + "px"); };
   const open = c => {
     if (c.classList.contains("open")) return;
     cols.forEach(x => x.classList.toggle("open", x === c)); wrap.classList.add("has-open");
+    if (innerWidth < 768) fitText(c);
     if (!calm() && innerWidth >= 768) depix($("img.fsq", c), 520, 22);
   };
   /* the group widens as a column opens, so columns slide under a still cursor:
@@ -780,6 +783,13 @@ function featCols() {
   };
   G.set(ring, { opacity: .1, scale: .9 });
   FL.on = () => on; FL.ready = () => document.body.contains(stage); FL.hide = hide; FL.show = show;
+  FL.step = d => {
+    const k = cols.findIndex(x => x.classList.contains("open")), n = (k < 0 ? 0 : k) + d;
+    if (k < 0 && d > 0) { open(cols[0]); return true; }
+    if (n < 0 || n >= cols.length) return false;
+    open(cols[n]); return true;
+  };
+  addEventListener("resize", () => { const c = cols.find(x => x.classList.contains("open")); if (c && innerWidth < 768) fitText(c); });
   $(".feat-back", stage).addEventListener("click", show);
   /* drag up with the mouse: the columns follow the hand, release past the line to lift them away */
   let drag = null, moved = 0;
@@ -819,12 +829,14 @@ function deck() {
   if (G) { G.set(".panel:not(.p-hero) [data-rev], .panel:not(.p-hero) [data-fade]", { opacity: 1, y: 0 }); G.set(".panel:not(.p-hero) .ln>span", { yPercent: 0, skewY: 0 }); }
   const panels = $$(".panel", d), dots = $$("#dots button");
   let idx = 0, lock = 0;
-  const show = () => { deckAt = idx; if (idx) dropAway(); d.style.transform = `translate3d(0,${-idx * innerHeight}px,0)`; dots.forEach((b, k) => b.toggleAttribute("aria-current", k === idx)); };
+  const show = () => { deckAt = idx; if (idx) dropAway(); setPH(); d.style.transform = `translate3d(0,${-idx * innerHeight}px,0)`; dots.forEach((b, k) => b.toggleAttribute("aria-current", k === idx)); };
   const goTo = i => {
     if (cdLock) return;
     i = Math.max(0, Math.min(panels.length - 1, i));
     if (i === idx || performance.now() < lock) return;
     if (panels[idx].classList.contains("p-sel") && FL.ready()) {
+      /* phones: each swipe steps through the five featured works (1 -> 5) before the page moves on */
+      if (innerWidth < 768 && FL.on() && FL.step(Math.sign(i - idx))) { lock = performance.now() + 420; return; }
       if (i > idx && FL.on()) { FL.hide(); lock = performance.now() + 600; return; }
       if (i < idx && !FL.on() && i === idx - 1) { FL.show(); lock = performance.now() + 600; return; }
     }
