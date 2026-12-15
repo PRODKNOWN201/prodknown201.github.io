@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>KNOWN® — Sound is identity</title>
 <meta name="claude:search" content="Official portfolio of KNOWN, a Seoul-based independent music producer and composer. Visitors browse a credit archive with role filters and per-track credit pages, read the profile, use an audio player, and copy the contact email. Black-and-white Swiss editorial layout with oversized typography and restrained brutalist motion, like a record label's artist site.">
-<meta name="description" content="KNOWN® — Independent Music Producer / Composer, Seoul. Credits, profile, sound archive and contact.">
+<meta name="description" content="KNOWN® — Independent Music Producer / Composer, Seoul. Credits, profile and contact.">
 <meta property="og:title" content="KNOWN® — Sound is identity">
 <meta property="og:description" content="Independent Music Producer / Composer — Seoul, South Korea.">
 <meta property="og:type" content="website">
@@ -28,20 +28,10 @@
 
 <main id="main" tabindex="-1"><div id="view"></div></main>
 
-<!-- persistent mini player -->
-<div class="mini" id="mini" hidden>
-  <button class="mbtn" id="mPlay" aria-label="재생">▶</button>
-  <p class="mono mt"><b id="mTitle">—</b><span id="mGroup"></span></p>
-  <input id="mSeek" type="range" min="0" max="1000" value="0" aria-label="재생 위치">
-  <span class="mono" id="mTime">0:00</span>
-  <a class="mono mlink" href="#sound">Open</a>
-</div>
-
 <div class="wipe" id="wipe" aria-hidden="true"><i class="scan"></i><i class="ht"></i><canvas class="wtype" id="wipeType"></canvas><i class="sl s1"></i><i class="sl s2"></i><i class="sl s3"></i><b class="mono" id="wipeLabel"></b></div>
 <div class="grain" aria-hidden="true"></div>
 <div class="cursor" id="cursor" aria-hidden="true"><i></i><b class="mono"></b></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="pixelate" x="0" y="0" width="100%" height="100%"><feFlood id="pxFlood" x="18" y="18" height="1" width="1"/><feComposite id="pxComp" width="36" height="36"/><feTile result="a"/><feComposite in="SourceGraphic" in2="a" operator="in"/><feMorphology id="pxMorph" operator="dilate" radius="18"/></filter></svg>
-<audio id="audio" preload="metadata"></audio>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>

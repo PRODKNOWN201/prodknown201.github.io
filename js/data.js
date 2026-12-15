@@ -10,7 +10,6 @@
      links   : { spotify:"https://…", youtube:"https://…", melon:"https://…" } 정식 링크가 있으면 입력
      selected: true 면 HOME의 Selected Works 에 노출
 
-   음원 추가:  SOUNDS 배열의 audio 에 "audio/파일명.mp3" 를 넣으면 SOUND 페이지에서 재생됩니다.
    ===================================================================== */
 
 window.KNOWN = {
@@ -85,14 +84,6 @@ window.KNOWN = {
     { id: "in-the-dream", title: "우리를 에워싼 꿈속에서", artist: "윤정훈", roles: [], cover: "covers/in-the-dream.jpg" },
     { id: "greendland", title: "Greendland", artist: "iylo", roles: [], cover: "covers/greendland.jpg" },
     { id: "summer-sonic", title: "Summer Sonic", artist: "Artist TBC", album: "Summer Sonic", year: 2024, roles: ["Arrangement"], cover: "covers/summer-sonic.jpg" } // 2024.09.05 발매 · 록/메탈 — 아티스트 이름 확인 후 수정
-  ],
-
-  /* SOUND 아카이브 — audio 경로를 넣으면 재생 목록에 올라옵니다 */
-  SOUNDS: [
-    { id: "demo-01", group: "Selected demos", title: "Demo 01", audio: "" },
-    { id: "demo-02", group: "Selected demos", title: "Demo 02", audio: "" },
-    { id: "personal-01", group: "Personal projects", title: "Personal 01", audio: "" },
-    { id: "unreleased-01", group: "Unreleased", title: "Unreleased 01", audio: "" }
   ],
 
   /* 이미지 — 모두 코드로 직접 렌더링한 오리지널 이미지. 같은 파일명으로 덮어쓰면 교체됩니다 */

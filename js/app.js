@@ -1,4 +1,4 @@
-/* KNOWN® — app (hash router, pages, player, motion). Content lives in data.js */
+/* KNOWN® — app (hash router, pages, motion). Content lives in data.js */
 {
 const D = window.KNOWN, P = D.profile;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -27,12 +27,14 @@ const cover = (w, cls = "") => w.cover
 const lines = arr => arr.map(t => `<span class="ln"><span>${t}</span></span>`).join("");
 
 /* ---------- shared bits ---------- */
+/* Instagram wall on the last panel: [direction, style, seconds per loop, separator] */
+const IGW = [["l", "", 46, "✦"], ["r", "o", 38, "↗"], ["l", "big", 30, "↗"], ["r", "", 52, "●"], ["l", "o", 42, "✦"]];
 const footer = () => `
 <footer class="foot wrap">
   <div class="grid">
     <p class="c1 mono mute">KNOWN®<br>${esc(P.role)}<br>${esc(P.location)}</p>
-    <p class="c2 mono"><a href="mailto:${esc(P.email)}">${esc(P.email)}</a><br><a href="${esc(P.instagram.url)}" target="_blank" rel="noopener">Instagram ${esc(P.instagram.label)}</a></p>
-    <p class="c3 mono"><a href="#works">Works</a> · <a href="#about">About</a> · <a href="#sound">Sound</a> · <a href="#contact">Contact</a></p>
+    <p class="c2 mono"><a href="${esc(P.instagram.url)}" target="_blank" rel="noopener">Instagram ${esc(P.instagram.label)}</a></p>
+    <p class="c3 mono"><a href="#works">Works</a> · <a href="#about">About</a> · <a href="#contact">Contact</a></p>
   </div>
   <div class="big fit" aria-hidden="true">${[..."KNOWN"].map(c => `<span>${c}</span>`).join("")}</div>
   <div class="copy mono mute"><span>© ${new Date().getFullYear()} KNOWN. All rights reserved.</span><span>Sound is identity.</span></div>
@@ -123,11 +125,10 @@ pages.home = () => `
 </div>
 <div class="panel p-end">
 <figure class="band" style="margin:0"><img src="${esc(D.images.band)}" alt="" loading="lazy" data-par><figcaption class="mono">Reflection / Distortion / Structure</figcaption>
-  <div class="end-cta wrap">
-    <p class="mono cta-k">Get in touch</p>
-    <a class="cta-ig" href="${esc(P.instagram.url)}" target="_blank" rel="noopener"><span class="mono">01 — Instagram</span><b><span class="h">${esc(P.instagram.label)}</span><i aria-hidden="true">↗</i></b></a>
-    <a class="cta-mail" href="mailto:${esc(P.email)}"><span class="mono">02 — Email</span><b>${esc(P.email)}<i aria-hidden="true">→</i></b></a>
+  <div class="ig-wall" style="--n:${IGW.length}">
+${IGW.map((r, i) => `    <a class="igw ${r[1]} ${r[0]}"${i === 2 ? "" : ' tabindex="-1" aria-hidden="true"'} href="${esc(P.instagram.url)}" target="_blank" rel="noopener" translate="no" data-cursor="Follow"${i === 2 ? ` aria-label="인스타그램 ${esc(P.instagram.label)} 팔로우 (새 탭)"` : ""}><span class="igr" style="--d:${r[2]}s">${Array(2).fill(`<span class="seg">${Array(4).fill(`<b>${esc(P.instagram.label)}</b><i>${r[3]}</i>`).join("")}</span>`).join("")}</span></a>`).join("\n")}
   </div>
+  <p class="igw-k mono" aria-hidden="true">Follow on Instagram <span>↗</span></p>
 </figure>
 ${footer()}
 </div>
@@ -321,30 +322,6 @@ pages.about = () => `
 ${footer()}`;
 function bioHTML() { return `<div lang="${lang}">${P.bio[lang].map(t => `<p>${esc(t)}</p>`).join("")}</div>`; }
 
-/* ---------------- SOUND ---------------- */
-pages.sound = () => `
-<section class="sd wrap">
-  <div class="grid sd-top">
-    <h1 data-head>${lines(["Sound"])}</h1>
-    <p data-fade>데모, 개인 프로젝트, 미발표 작업을 모아 두는 오디오 아카이브입니다. 플레이어는 페이지를 옮겨도 계속 재생돼요.</p>
-  </div>
-  <div class="scope"><img class="scope-bg" src="img/wave.jpg" alt=""><canvas id="scope" aria-hidden="true"></canvas><span class="lbl mono mute" id="scopeL">Signal · idle</span><span class="lbr mono mute" id="scopeR">-- dB</span></div>
-  <div class="grid deck">
-    <div class="now">
-      <p class="mono mute" id="nowGroup">Now playing</p>
-      <h2 id="nowTitle">No track loaded</h2>
-      <div class="transport">
-        <button class="tbtn" id="prev" aria-label="이전 트랙"><svg viewBox="0 0 12 12"><path d="M2 1h1.6v10H2zM11 1v10L4 6z"/></svg></button>
-        <button class="pbig" id="play" aria-label="재생"><svg viewBox="0 0 12 12"><path id="playIco" d="M2.5 1l8 5-8 5z"/></svg></button>
-        <button class="tbtn" id="next" aria-label="다음 트랙"><svg viewBox="0 0 12 12"><path d="M8.4 1H10v10H8.4zM1 1v10l7-5z"/></svg></button>
-      </div>
-      <div class="seek"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="재생 위치"><div class="times mono mute"><span id="tCur">0:00</span><span id="tDur">0:00</span></div></div>
-    </div>
-    <div class="lst" id="tracks"></div>
-  </div>
-</section>
-${footer()}`;
-
 /* ---------------- CONTACT ---------------- */
 pages.contact = () => `
 <section class="ct wrap">
@@ -374,9 +351,9 @@ const parse = () => {
   const h = decodeURIComponent(location.hash.slice(1));
   if (!h || h === "home" || h === "main") return { page: "home" };
   if (h.startsWith("work-")) return { page: "work", id: h.slice(5) };
-  return ["works", "about", "sound", "contact"].includes(h) ? { page: h } : { page: "nf" };
+  return ["works", "about", "contact"].includes(h) ? { page: h } : { page: "nf" };
 };
-const titles = { home: "KNOWN® — Sound is identity", works: "Credits — KNOWN®", about: "About — KNOWN®", sound: "Sound — KNOWN®", contact: "Contact — KNOWN®", nf: "404 — KNOWN®" };
+const titles = { home: "KNOWN® — Sound is identity", works: "Credits — KNOWN®", about: "About — KNOWN®", contact: "Contact — KNOWN®", nf: "404 — KNOWN®" };
 let current = null, busy = false, pendingRoute = false;
 
 function render(r) {
@@ -394,7 +371,6 @@ function render(r) {
   fitAll();
   if (PX()) { fitHeads(); pixify(); pixImages(); }
   enterMotion();
-  updateMini();
 }
 
 function go(first) {
@@ -518,7 +494,6 @@ const PIXSET = [
   [".wk-meta b, .ab-nums b", { cpe: 18, spread: 4, gap: .1 }],
   [".foot .big span", { cpe: 26, color: "#222", hover: false }],
   [".mailbig", { cpe: 22, gap: .1 }],
-  [".cta-ig .h", { cpe: 22, spread: 5, gap: .1 }],
 ];
 const pio = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => {
   const p = e.target._pix; if (!p) return;
@@ -563,7 +538,7 @@ function depix(el, dur = 700, from = 24) {
   requestAnimationFrame(tick);
 }
 const iio = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { iio.unobserve(e.target); depix(e.target, 900); } }), { threshold: .3 }) : null;
-const pixImages = () => { blockImages(); iio && !calm() && $$(".band img, .ab-img img, .scope-bg", view).forEach(i => iio.observe(i)); };
+const pixImages = () => { blockImages(); iio && !calm() && $$(".band img, .ab-img img", view).forEach(i => iio.observe(i)); };
 /* pixel mode shows every picture as a block field: each image is redrawn into a
    small canvas (nearest-neighbour), swapped in as a data URL, cached per source */
 const blockCache = new Map();
@@ -985,175 +960,6 @@ bind.contact = () => {
     setTimeout(() => btn.textContent = "Copy email", 2200);
   };
 };
-
-/* =====================================================================
-   AUDIO PLAYER (persistent across pages)
-   ===================================================================== */
-const audio = $("#audio");
-const queue = D.SOUNDS.map(s => ({ ...s }));
-let idx = -1, actx, analyser, freq, wave;
-const playable = () => queue.filter(t => t.audio);
-
-function ensureGraph() {
-  if (actx) return;
-  try {
-    actx = new (window.AudioContext || window.webkitAudioContext)();
-    const src = actx.createMediaElementSource(audio);
-    analyser = actx.createAnalyser(); analyser.fftSize = 2048;
-    src.connect(analyser); analyser.connect(actx.destination);
-    freq = new Uint8Array(analyser.frequencyBinCount); wave = new Uint8Array(analyser.fftSize);
-  } catch (e) { console.warn(e); }
-}
-function load(i, autoplay) {
-  const t = queue[i]; if (!t || !t.audio) return;
-  idx = i; audio.src = t.audio; audio.load();
-  if (autoplay) play();
-  updateUI();
-}
-function play() {
-  if (idx < 0) { const f = queue.findIndex(t => t.audio); if (f < 0) return; load(f, false); }
-  ensureGraph(); actx && actx.resume().catch(() => {});
-  audio.play().catch(err => console.warn("playback refused", err));
-}
-function step(d) {
-  const list = queue.map((t, i) => t.audio ? i : -1).filter(i => i >= 0); if (!list.length) return;
-  const at = list.indexOf(idx); load(list[(at + d + list.length) % list.length], !audio.paused || at < 0);
-}
-["play", "pause", "loadedmetadata", "ended"].forEach(ev => audio.addEventListener(ev, () => { if (ev === "ended") step(1); updateUI(); }));
-audio.addEventListener("timeupdate", tickUI);
-
-function updateUI() {
-  const t = queue[idx];
-  const has = playable().length > 0;
-  if ($("#nowTitle")) {
-    $("#nowTitle").textContent = t ? t.title : "No track loaded";
-    $("#nowGroup").textContent = t ? t.group : "Now playing";
-    $("#playIco").setAttribute("d", audio.paused ? "M2.5 1l8 5-8 5z" : "M2 1h3v10H2zM7 1h3v10H7z");
-    $("#play").setAttribute("aria-label", audio.paused ? "재생" : "일시정지");
-    ["#play", "#prev", "#next"].forEach(s => $(s).disabled = !has);
-    renderTracks();
-  }
-  updateMini(); tickUI();
-}
-function tickUI() {
-  const p = audio.duration ? audio.currentTime / audio.duration : 0;
-  [["#seek", "#tCur", "#tDur"], ["#mSeek", "#mTime"]].forEach(([s, c, d]) => {
-    const r = $(s); if (r && document.activeElement !== r) { r.value = p * 1000; r.style.setProperty("--p", p * 100 + "%"); }
-    if ($(c)) $(c).textContent = fmt(audio.currentTime);
-    if (d && $(d)) $(d).textContent = fmt(audio.duration);
-  });
-}
-function renderTracks() {
-  const box = $("#tracks"); if (!box) return;
-  const groups = [...new Set(queue.map(t => t.group))];
-  box.innerHTML = groups.map(g => `<div class="grp"><h3 class="mono mute">${esc(g)}</h3><ul class="trk">${queue.map((t, i) => t.group !== g ? "" :
-    `<li><button data-i="${i}" ${t.audio ? "" : "disabled"} ${i === idx ? 'aria-current="true"' : ""}><span class="mono mute">${String(i + 1).padStart(2, "0")}</span><b>${esc(t.title)}</b><span class="mono mute">${t.audio ? (t.local ? "Local file" : "Play") : "Audio pending"}</span></button></li>`).join("")}</ul></div>`).join("")
-  + `<div class="drop" id="drop"><p>오디오 파일을 여기에 끌어다 놓거나 선택하면 이 브라우저에서 바로 재생해 볼 수 있어요. (업로드되지 않음)</p>
-     <label class="btn" style="cursor:pointer">Load audio file<input id="file" type="file" accept="audio/*" multiple hidden></label></div>
-     <p class="note">공개 음원은 data.js 의 SOUNDS 항목에 파일 경로를 넣으면 목록에 올라갑니다.</p>`;
-  $$("#tracks .trk button").forEach(b => b.onclick = () => load(+b.dataset.i, true));
-  const drop = $("#drop"), file = $("#file");
-  const add = files => { let first = -1; [...files].filter(f => f.type.startsWith("audio/")).forEach(f => { queue.push({ id: "local-" + queue.length, group: "Loaded in this browser", title: f.name.replace(/\.[^.]+$/, ""), audio: URL.createObjectURL(f), local: true }); if (first < 0) first = queue.length - 1; }); if (first >= 0) load(first, true); else updateUI(); };
-  file.onchange = () => add(file.files);
-  drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
-  drop.ondragleave = () => drop.classList.remove("over");
-  drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); add(e.dataTransfer.files); };
-}
-function updateMini() {
-  const m = $("#mini"), t = queue[idx];
-  const show = t && current && current.page !== "sound" && parse().page !== "sound";
-  m.hidden = !show;
-  if (!t) return;
-  $("#mTitle").textContent = t.title; $("#mGroup").textContent = t.group;
-  $("#mPlay").textContent = audio.paused ? "▶" : "❚❚"; $("#mPlay").setAttribute("aria-label", audio.paused ? "재생" : "일시정지");
-}
-$("#mPlay").onclick = () => audio.paused ? play() : audio.pause();
-$("#mSeek").oninput = e => { if (audio.duration) audio.currentTime = e.target.value / 1000 * audio.duration; };
-
-bind.sound = () => {
-  $("#play").onclick = () => audio.paused ? play() : audio.pause();
-  $("#prev").onclick = () => step(-1); $("#next").onclick = () => step(1);
-  $("#seek").oninput = e => { e.target.style.setProperty("--p", e.target.value / 10 + "%"); if (audio.duration) audio.currentTime = e.target.value / 1000 * audio.duration; };
-  updateUI();
-  scope();
-};
-addEventListener("keydown", e => {
-  if (parse().page !== "sound" || e.target.closest("input,textarea")) return;
-  if (e.code === "Space") { e.preventDefault(); audio.paused ? play() : audio.pause(); }
-  if (e.key === "ArrowRight" && e.shiftKey) step(1);
-  if (e.key === "ArrowLeft" && e.shiftKey) step(-1);
-});
-
-/* oscilloscope: real signal when playing, slow composed idle line otherwise */
-let scopeRaf = 0;
-function scope() {
-  cancelAnimationFrame(scopeRaf);
-  const cv = $("#scope"); if (!cv) return;
-  const ctx = cv.getContext("2d");
-  const frame = ts => {
-    if (!document.body.contains(cv)) return;
-    const dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
-    if (cv.width !== w * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
-    const pxm = PX();
-    let live;
-    if (pxm) {
-    /* pixel matrix: the signal drawn as columns of square cells, brightest at the centre line */
-    live = analyser && !audio.paused; const t0 = calm() ? 0 : ts / 1000, k = 6, gp = 1.5;
-    const cols = Math.floor(w / k), rows = Math.floor(h / k), mid = rows / 2;
-    let lvl = 0; if (live) { analyser.getByteFrequencyData(freq); analyser.getByteTimeDomainData(wave); for (let i = 2; i < 80; i++) lvl += freq[i]; lvl /= 78 * 255; }
-    ctx.fillStyle = "#141414";
-    for (let x = 0; x < cols; x += 2) ctx.fillRect(x * k, Math.floor(mid) * k, k - gp, k - gp);
-    for (let x = 0; x < cols; x++) {
-      const u = x / cols, env = (.35 + .65 * Math.exp(-(((u - .55) / .2) ** 2))) * Math.sin(Math.PI * u) ** .7;
-      let a;
-      if (live) { const v = freq[Math.floor(u ** 1.6 * freq.length * .7)] / 255, wv = Math.abs(wave[Math.floor(u * wave.length)] / 128 - 1); a = Math.min(1, v * .85 + wv * .6); }
-      else a = env * (.5 + .5 * (Math.sin(u * 13 + t0 * .6) * .6 + Math.sin(u * 31 - t0 * .9) * .3 + Math.sin(u * 5 + t0 * .2) * .4)) * .55;
-      const hh = Math.round(Math.abs(a) * mid);
-      for (let y = -hh; y <= hh; y++) {
-        const f = 1 - Math.abs(y) / (hh + 1), g = Math.round(60 + 195 * f ** 1.4);
-        ctx.fillStyle = `rgb(${g},${g},${g})`; ctx.fillRect(x * k, Math.floor(mid + y) * k, k - gp, k - gp);
-      }
-    }
-    } else {
-    ctx.strokeStyle = "#1c1c1c"; ctx.lineWidth = 1;
-    for (let x = 0; x <= w; x += w / 12) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
-    ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
-    live = analyser && !audio.paused;
-    /* mesh ribbon: ~44 thin lines sharing one envelope, phase-shifted -> woven wave */
-    const t0 = calm() ? 0 : ts / 1000;
-    let lvl = 0; if (live) { analyser.getByteFrequencyData(freq); for (let i = 2; i < 80; i++) lvl += freq[i]; lvl /= 78 * 255; }
-    const amp = h * (.36 + lvl * .6);
-    for (let k = 0; k < 44; k++) {
-      const f = k / 43; ctx.strokeStyle = `rgba(255,255,255,${.07 + .3 * Math.sin(Math.PI * f) ** 3})`; ctx.lineWidth = .8; ctx.beginPath();
-      for (let x = 0; x <= w; x += 4) {
-        const u = x / w, env = (.35 + .65 * Math.exp(-(((u - .55) / .2) ** 2))) * Math.sin(Math.PI * u) ** .7;
-        const y = h / 2 + env * amp * (Math.sin(u * 13 + t0 * .6 + f * 2.4) * .6 + Math.sin(u * 31 - t0 * .9 + f * 4.1) * .3 + Math.sin(u * 5 + f * 1.3) * .4) * (.55 + .45 * Math.cos(f * Math.PI * 2 + u * 3));
-        x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-      }
-      ctx.stroke();
-    }
-    if (live) {
-      analyser.getByteTimeDomainData(wave);
-      const bars = 96, bw = w / bars;
-      ctx.fillStyle = "#2a2a2a";
-      for (let i = 0; i < bars; i++) { const v = freq[Math.floor(i ** 1.6 / bars ** 1.6 * freq.length * .7)] / 255; ctx.fillRect(i * bw + 1, h - v * h * .9, bw - 2, v * h * .9); }
-      ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.beginPath();
-      for (let i = 0; i < wave.length; i += 2) { const x = i / wave.length * w, y = (wave[i] / 128 - 1) * h * .42 + h / 2; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-      ctx.stroke();
-    }
-    }
-    if (live) {
-      let rms = 0; for (let i = 0; i < wave.length; i++) { const v = wave[i] / 128 - 1; rms += v * v; }
-      const db = 20 * Math.log10(Math.sqrt(rms / wave.length) || 1e-5);
-      $("#scopeR").textContent = `${db.toFixed(1)} dB`; $("#scopeL").textContent = "Signal · live";
-    } else {
-      $("#scopeR").textContent = "-- dB"; $("#scopeL").textContent = "Signal · idle";
-    }
-    if (!calm() || live) scopeRaf = requestAnimationFrame(frame);
-  };
-  scopeRaf = requestAnimationFrame(frame);
-}
 
 /* =====================================================================
    GLOBAL: cursor, clock, mobile sheet
