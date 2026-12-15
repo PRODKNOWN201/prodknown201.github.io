@@ -66,6 +66,7 @@ pages.home = () => `
 </section>
 </div>
 <div class="panel p-sel">
+  <div class="hero-bg sel-bg" aria-hidden="true"><canvas class="hero-px" aria-hidden="true"></canvas><picture><source media="(max-width:767px)" srcset="${esc(D.images.heroMobile)}"><img src="${esc(D.images.hero)}" alt=""></picture><canvas class="hero-noise" aria-hidden="true"></canvas></div>
 <section class="wrap home-sel" aria-labelledby="sw">
   <div class="grid sel-top">
     <h2 class="h1" id="sw" data-head>${lines(["Selected works"])}</h2>
@@ -636,7 +637,10 @@ bind.home = () => {
 let noiseOff = () => {};
 function heroNoise() {
   noiseOff();
-  const cv = $(".hero-noise"), hero = $("#hero"); if (!cv) return;
+  const offs = $$(".hero-noise").map(cv => grainOn(cv, cv.closest(".panel") || cv.closest("#hero") || cv.parentElement));
+  noiseOff = () => offs.forEach(f => f && f());
+}
+function grainOn(cv, hero) {
   const c = cv.getContext("2d"), T = 192, tiles = [];
   for (let n = 0; n < 6; n++) {
     const t = document.createElement("canvas"); t.width = t.height = T;
@@ -667,11 +671,11 @@ function heroNoise() {
     if (band < 0 && Math.random() < .004) band = 0;
     if (band >= 0) { const y = band * H; c.fillStyle = "rgba(255,255,255,.22)"; c.fillRect(0, y, W, 2); c.fillStyle = "rgba(255,255,255,.06)"; c.fillRect(0, y - 10, W, 10); band += .03; if (band > 1.05) band = -1; }
   };
-  if (calm()) { frame(1e9); cancelAnimationFrame(raf); return; }
+  if (calm()) { frame(1e9); cancelAnimationFrame(raf); return null; }
   raf = requestAnimationFrame(frame);
   const io = new IntersectionObserver(e => vis = e[0].isIntersecting); io.observe(hero);
   const rs = () => size(); addEventListener("resize", rs);
-  noiseOff = () => { cancelAnimationFrame(raf); io.disconnect(); removeEventListener("resize", rs); };
+  return () => { cancelAnimationFrame(raf); io.disconnect(); removeEventListener("resize", rs); };
 }
 
 function homePixel() {
@@ -697,19 +701,21 @@ function homePixel() {
 let heroGl = 0;
 /* the misty photo, reduced to a coarse block field behind the wordmark */
 function heroBg() {
-  const cv = $(".hero-px"), img = $(".hero-bg img"); if (!cv || !img) return;
-  const draw = () => {
-    const W = cv.clientWidth, H = cv.clientHeight; if (!W || !img.naturalWidth) return;
-    const cols = Math.max(24, Math.round(W / 12)), rows = Math.round(cols * H / W);
-    cv.width = cols; cv.height = rows;
-    const c = cv.getContext("2d"), ir = img.naturalWidth / img.naturalHeight, cr = cols / rows;
-    let sw = img.naturalWidth, sh = img.naturalHeight, sx = 0, sy = 0;
-    if (ir > cr) { sw = sh * cr; sx = (img.naturalWidth - sw) / 2; } else { sh = sw / cr; sy = (img.naturalHeight - sh) / 2; }
-    c.filter = "grayscale(1) contrast(1.15)"; c.drawImage(img, sx, sy, sw, sh, 0, 0, cols, rows);
-  };
-  img.complete ? draw() : img.addEventListener("load", draw, { once: true });
-  removeEventListener("resize", heroBg._d || draw); heroBg._d = draw; addEventListener("resize", draw);
-  if (!calm()) G.fromTo(cv, { opacity: 0 }, { opacity: 1, duration: 1.2, ease: "steps(6)" });
+  $$(".hero-bg").forEach((bg, n) => {
+    const cv = $(".hero-px", bg), img = $("img", bg); if (!cv || !img) return;
+    const draw = () => {
+      const W = cv.clientWidth, H = cv.clientHeight; if (!W || !img.naturalWidth) return;
+      const cols = Math.max(24, Math.round(W / 12)), rows = Math.round(cols * H / W);
+      cv.width = cols; cv.height = rows;
+      const c = cv.getContext("2d"), ir = img.naturalWidth / img.naturalHeight, cr = cols / rows;
+      let sw = img.naturalWidth, sh = img.naturalHeight, sx = 0, sy = 0;
+      if (ir > cr) { sw = sh * cr; sx = (img.naturalWidth - sw) / 2; } else { sh = sw / cr; sy = (img.naturalHeight - sh) / 2; }
+      c.filter = "grayscale(1) contrast(1.15)"; c.drawImage(img, sx, sy, sw, sh, 0, 0, cols, rows);
+    };
+    img.complete ? draw() : img.addEventListener("load", draw, { once: true });
+    heroBg._d = heroBg._d || []; if (heroBg._d[n]) removeEventListener("resize", heroBg._d[n]); heroBg._d[n] = draw; addEventListener("resize", draw);
+    if (!calm() && n === 0) G.fromTo(cv, { opacity: 0 }, { opacity: 1, duration: 1.2, ease: "steps(6)" });
+  });
 }
 let lastMX = -1, lastMY = -1;
 addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; requestAnimationFrame(() => { lastMX = e.clientX; lastMY = e.clientY; }); }, { passive: true });

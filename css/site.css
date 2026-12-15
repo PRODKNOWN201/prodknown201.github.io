@@ -750,3 +750,9 @@ body.decked .p-sel .sel-stage .fcols{margin-right:34px!important}
   .sel-stage .fcols.has-open{--fgap:0px}
   body.decked .p-sel .sel-stage .fcols{margin-right:0!important;right:calc(var(--fgap) + 34px);left:calc(var(--fgap) + min(var(--fgap), 34px))}
 }
+
+/* Selected works shares the hero's background (photo + live grain, or the block field in pixel mode) */
+.p-sel{position:relative}
+.p-sel>.home-sel{position:relative;z-index:1}
+.sel-bg::after{background:linear-gradient(180deg,#131513 0%,rgba(19,21,19,.15) 22%,rgba(19,21,19,0) 60%,#131513 100%)}
+html.px .sel-bg::after{background:linear-gradient(180deg,#000 0%,rgba(0,0,0,.2) 22%,rgba(0,0,0,.2) 60%,#000 100%)}
