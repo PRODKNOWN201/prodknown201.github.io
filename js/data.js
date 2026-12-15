@@ -49,8 +49,9 @@ window.KNOWN = {
 
   /* Red-button countdown sounds. Leave empty to use the built-in synth sounds,
      or put your own files in sound/ and write their paths here, e.g. "sound/countdown.mp3".
+     hit / crack / shatter: the button bumping a wall, cracking, and breaking apart.
      countdown: exactly 10 s · fail: 1–2 s (time ran out) · success: 1–2 s (button pressed) */
-  sounds: { countdown: "", fail: "", success: "" },
+  sounds: { countdown: "", fail: "", success: "", hit: "", crack: "", shatter: "" },
 
   WORKS: [
     { id: "bff", yt: "jrVsBjol0BE", featured: 1, title: "BFF (Best Friend Forever)", artist: "TREASURE", album: "THE SECOND STEP : CHAPTER ONE", note: "CD only", year: 2022,

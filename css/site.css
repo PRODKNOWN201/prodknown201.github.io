@@ -767,3 +767,13 @@ html.px .igw.big{box-shadow:none}
 .fcol.open .fgo{pointer-events:auto;align-self:flex-start;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.35);padding-bottom:2px;transition:border-color .25s,opacity .25s}
 .fcol.open .fgo:hover{opacity:1;border-color:#fff}
 .fcol{cursor:default}
+
+/* the button as a toy: grab, throw, break */
+.pxbtn{touch-action:none;user-select:none;-webkit-user-select:none}
+.pxbtn:active{cursor:grabbing}
+.pxbtn.grab{cursor:grabbing}
+.pxbtn.grab canvas{filter:brightness(1.08)}
+html.cd-lock .pxbtn{touch-action:none}
+.px-shards{position:fixed;inset:0;width:100vw;height:100vh;z-index:121;pointer-events:none}
+.px-repair{position:fixed;left:50%;top:max(18px,env(safe-area-inset-top));z-index:121;margin:0;padding:8px 12px;background:#000;color:#fff;font-size:11px;letter-spacing:.08em;text-transform:uppercase;transform:translate(-50%,-140%);transition:transform .35s cubic-bezier(.2,.7,.2,1);pointer-events:none}
+.px-repair.on{transform:translate(-50%,0)}

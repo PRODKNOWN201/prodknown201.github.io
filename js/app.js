@@ -1052,26 +1052,41 @@ function drawPxButton(pressed) {
   const t = Math.round(top);
   [[cx - 6, t - 1], [cx - 5, t - 2], [cx - 4, t - 2]].forEach(([x, y]) => P(x, y, "#ffb8bb"));
   P(cx - 5, t - 1, "#fff");
+  /* cracks: each hit adds a branch, drawn as dark seams with a pale lip */
+  const dy = pressed ? 2 : 0;
+  CRACKS.slice(0, crackLvl).forEach(path => path.forEach(([x, y], i) => {
+    const yy = y + (y < 13 ? dy : 0);
+    if (!all(x, yy)) return;
+    P(x, yy, "#1c0103");
+    if (i % 2 && all(x + 1, yy - 1) && face(x + 1, yy - 1)) P(x + 1, yy - 1, "#ff8a8f");
+  }));
 }
+let crackLvl = 0;
+const CRACKS = [
+  [[16, 9], [15, 10], [14, 10], [13, 11], [12, 12], [12, 13], [11, 14]],
+  [[16, 9], [17, 10], [18, 10], [19, 11], [20, 11], [21, 12], [19, 12], [19, 13], [20, 14], [20, 15]],
+  [[13, 11], [11, 11], [10, 12], [8, 12], [7, 13], [17, 10], [17, 12], [16, 13], [16, 14], [15, 15], [22, 11], [24, 12], [25, 13]]
+];
 drawPxButton(false);
 let btnUp = false;
 function dropIn() {
-  if (btnUp) return; btnUp = true; drawPxButton(false); pxBtn.hidden = false; prepInside();
+  if (btnUp) return; btnUp = true; crackLvl = 0; toy.dragged = false; toy.drag = null; drawPxButton(false); G.set(pxBtn, { x: 0, rotation: 0 }); pxBtn.hidden = false; prepInside();
   if (calm()) { G.set(pxBtn, { xPercent: -50, y: innerHeight * .24 }); return; }
   G.fromTo(pxBtn, { xPercent: -50, y: -160, rotation: -8 }, { y: innerHeight * .24, rotation: 0, duration: 1.05, ease: "bounce.out", onComplete: () => btnUp && !switching && startCountdown() });
 }
 function dropAway(now) {
   if (cd) cd.stop("quiet");
   if (!btnUp) return; btnUp = false; if (!switching) setTimeout(() => { if (!btnUp && !switching) killInside(); }, 500);
-  if (now || calm()) { G.killTweensOf(pxBtn); pxBtn.hidden = true; return; }
-  G.to(pxBtn, { y: -160, duration: .45, ease: "power3.in", onComplete: () => { if (!btnUp) pxBtn.hidden = true; } });
+  stopToy();
+  if (now || calm()) { G.killTweensOf(pxBtn); pxBtn.hidden = true; G.set(pxBtn, { x: 0, rotation: 0 }); return; }
+  G.to(pxBtn, { y: -160, duration: .45, ease: "power3.in", onComplete: () => { if (!btnUp) { pxBtn.hidden = true; G.set(pxBtn, { x: 0, rotation: 0 }); } } });
 }
 /* pulling: mouse drag or touch on the hero, or scrolling up past the top */
 let pull = 0, pullT = 0;
 const atTop = () => document.body.classList.contains("decked") ? deckAt === 0 : scrollY <= 2;
 const setPull = v => { pull = Math.max(0, Math.min(420, v)); const h = $("#hero"); if (h) G.set(h, { y: 150 * (1 - Math.exp(-pull / 230)) }); };
 const release = () => {
-  const h = $("#hero"); if (pull > 110) dropIn();
+  const h = $("#hero"); if (pull > 110) { if (performance.now() < repairUntil) repairNote(); else dropIn(); }
   pull = 0; if (h) G.to(h, { y: 0, duration: .8, ease: "elastic.out(1,.55)", clearProps: "transform" });
 };
 let dragY = null;
@@ -1144,7 +1159,9 @@ const sfx = {
 };
 /* while locked: links, keys and scrolling go nowhere (the button still works) */
 document.addEventListener("click", e => { if (cdLock && !e.target.closest(".pxbtn")) { e.preventDefault(); e.stopPropagation(); } }, true);
-document.addEventListener("keydown", e => { if (cdLock && !(document.activeElement === pxBtn && (e.key === "Enter" || e.key === " "))) { e.preventDefault(); e.stopPropagation(); } }, true);
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && btnUp && !switching) { e.preventDefault(); e.stopPropagation(); if (cd) cd.stop("cancel"); dropAway(); return; }
+  if (cdLock && !(document.activeElement === pxBtn && (e.key === "Enter" || e.key === " "))) { e.preventDefault(); e.stopPropagation(); } }, true);
 addEventListener("wheel", e => { if (cdLock) { e.preventDefault(); e.stopImmediatePropagation(); } }, { passive: false, capture: true });
 addEventListener("touchmove", e => { if (cdLock) e.preventDefault(); }, { passive: false, capture: true });
 
@@ -1207,6 +1224,8 @@ function startCountdown() {
       drawPixelText(num, "TOO LATE.", innerWidth / 2, oy, Math.max(6, Math.floor(innerWidth * .78 / 53)), "rgba(227,20,28,.95)");
       G.fromTo(num, { opacity: 1 }, { opacity: 0, duration: .5, delay: 1.2, onComplete: () => box.remove() });
       dropAway();
+    } else if (how === "cancel") {
+      reset(.5); drawPixelText(num, "", 0, 0, 1, "#fff"); setTimeout(() => box.remove(), 700);
     } else { reset(0); box.remove(); }
   };
   cd = { stop };
@@ -1216,7 +1235,8 @@ function startCountdown() {
 /* the switch itself */
 let switching = false;
 pxBtn.addEventListener("click", () => {
-  if (switching) return; switching = true;
+  if (toy.dragged || toy.dead) return;
+  if (switching) return; switching = true; stopToy();
   if (cd) cd.stop("success");
   drawPxButton(true); setTimeout(() => drawPxButton(false), 140);
   const r = pxBtn.getBoundingClientRect(), ox = r.left + r.width / 2, oy = r.top + r.height / 2;
@@ -1228,6 +1248,161 @@ pxBtn.addEventListener("click", () => {
     else shatter(ox, oy, flip, () => switching = false);
   }, 160);
 });
+
+/* ---------- the button is a toy ----------
+   Hold it and move: it comes off its spot and follows the hand. Let go and it
+   flies, falls and bounces off the edges of the screen. Hard hits and hard
+   shaking crack it (three stages); the third crack shatters it into its own
+   pixels and the switch is called off. Escape also calls it off.
+   After a break a new button takes a few seconds to arrive. */
+const toy = { on: false, drag: null, dragged: false, dead: false, cx: 0, cy: 0, vx: 0, vy: 0, rot: 0, vr: 0, bx: 0, by: 0, raf: 0, stress: 0, lastHit: 0 };
+let repairUntil = 0;
+const sndHit = k => { if (SND.hit) return playFile(SND.hit, .4 + .5 * k); tone("sine", 150, 55, .14, .18 + .3 * k); noiseBurst(.05, 900, .08 + .14 * k); };
+const sndCrack = () => { if (SND.crack) return playFile(SND.crack); noiseBurst(.09, 2600, .3); tone("square", 2400, 900, .05, .06); tone("triangle", 1800, 1200, .08, .05, .03); };
+const sndShatter = () => {
+  if (SND.shatter) return playFile(SND.shatter);
+  noiseBurst(.7, 3200, .38); tone("sine", 120, 40, .35, .3);
+  for (let i = 0; i < 9; i++) tone("triangle", 2200 + Math.random() * 3200, 1600 + Math.random() * 1500, .12 + Math.random() * .25, .04, .03 + i * .045);
+};
+function noiseBurst(dur, freq, vol) {
+  const a = AC; if (!a) return;
+  const n = Math.floor(a.sampleRate * dur), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.5);
+  const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  src.buffer = buf; f.type = "bandpass"; f.frequency.value = freq; f.Q.value = .7; g.gain.value = vol;
+  src.connect(f).connect(g).connect(a.destination); src.start();
+}
+function toyPlace() { G.set(pxBtn, { x: toy.cx - toy.bx, y: toy.cy - toy.by, rotation: toy.rot }); }
+function toyMeasure() {
+  const r = pxBtn.getBoundingClientRect(), x = +G.getProperty(pxBtn, "x") || 0, y = +G.getProperty(pxBtn, "y") || 0;
+  toy.cx = r.left + r.width / 2; toy.cy = r.top + r.height / 2; toy.bx = toy.cx - x; toy.by = toy.cy - y;
+  toy.rot = +G.getProperty(pxBtn, "rotation") || 0;
+  toy.hw = pxBtn.offsetWidth / 2 * .82; toy.hh = pxBtn.offsetHeight / 2 * .62;
+}
+function stopToy() { cancelAnimationFrame(toy.raf); toy.raf = 0; toy.drag = null; pxBtn.classList.remove("grab"); }
+function crack(strength) {
+  if (toy.dead) return;
+  crackLvl++; drawPxButton(false);
+  if (crackLvl >= 3) return shatterBtn();
+  sndCrack();
+  G.fromTo(pxBtn, { scale: 1.08 }, { scale: 1, duration: .3, ease: "power2.out" });
+}
+function hit(speed) {
+  const now = performance.now(), k = Math.min(1, speed / 2600);
+  if (speed < 260 || now - toy.lastHit < 90) return; toy.lastHit = now;
+  sndHit(k);
+  if (speed > 1300) crack(speed);
+}
+function shatterBtn() {
+  toy.dead = true; stopToy(); sndShatter();
+  const r = pxBtn.getBoundingClientRect(), W = 32, H = 24, sx = pxBtn.offsetWidth / W, sy = pxBtn.offsetHeight / H;
+  const data = pxCv.getContext("2d").getImageData(0, 0, W, H).data, ang = toy.rot * Math.PI / 180, ca = Math.cos(ang), sa = Math.sin(ang);
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2, parts = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4; if (data[i + 3] < 10) continue;
+    const lx = (x + .5 - W / 2) * sx, ly = (y + .5 - H / 2) * sy, px = cx + lx * ca - ly * sa, py = cy + lx * sa + ly * ca;
+    const d = Math.hypot(lx, ly) + 1, sp = 260 + Math.random() * 620;
+    parts.push({ x: px, y: py, vx: lx / d * sp + toy.vx * .35 + (Math.random() - .5) * 160, vy: ly / d * sp - 380 * Math.random() + toy.vy * .35, c: `rgb(${data[i]},${data[i + 1]},${data[i + 2]})`, s: Math.max(sx, sy) * (.9 + Math.random() * .3), life: .9 + Math.random() * .9 });
+  }
+  pxBtn.hidden = true; G.set(pxBtn, { x: 0, rotation: 0, scale: 1 });
+  const cv = document.createElement("canvas"); cv.className = "px-shards"; document.body.appendChild(cv);
+  const dpr = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+  const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  let t0 = performance.now(), prev = t0;
+  const step = t => {
+    const dt = Math.min(.033, (t - prev) / 1000), age = (t - t0) / 1000; prev = t;
+    c.clearRect(0, 0, innerWidth, innerHeight); let alive = 0;
+    parts.forEach(p => {
+      p.vy += 2100 * dt; p.vx *= .995; p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.y > innerHeight - p.s && p.vy > 0) { p.y = innerHeight - p.s; p.vy *= -.32; p.vx *= .7; }
+      const a = Math.max(0, 1 - age / p.life); if (a <= 0) return; alive++;
+      c.globalAlpha = a; c.fillStyle = p.c; c.fillRect(Math.round(p.x), Math.round(p.y), Math.ceil(p.s), Math.ceil(p.s));
+    });
+    if (alive) requestAnimationFrame(step); else cv.remove();
+  };
+  requestAnimationFrame(step);
+  const hero = $(".p-hero") || $("#hero");
+  if (hero && !calm()) G.fromTo(hero, { x: -6 }, { x: 0, duration: .5, ease: "elastic.out(1,.3)", clearProps: "x" });
+  if (cd) cd.stop("cancel");
+  repairUntil = performance.now() + 5000;
+  btnUp = false; setTimeout(() => { if (!btnUp && !switching) killInside(); }, 500);
+  setTimeout(() => { toy.dead = false; crackLvl = 0; drawPxButton(false); }, 600);
+}
+let repairEl = null;
+function repairNote() {
+  if (!repairEl) { repairEl = document.createElement("p"); repairEl.className = "px-repair mono"; repairEl.setAttribute("role", "status"); document.body.appendChild(repairEl); }
+  const tick = () => {
+    const left = Math.ceil((repairUntil - performance.now()) / 1000);
+    repairEl.textContent = left > 0 ? `New button on the way — ${left}s` : "Ready. Pull again.";
+    repairEl.classList.add("on");
+    if (left > 0) repairEl._t = setTimeout(tick, 250); else repairEl._t = setTimeout(() => repairEl.classList.remove("on"), 1600);
+  };
+  clearTimeout(repairEl._t); tick();
+}
+function toyLoop(t) {
+  const dt = Math.min(.033, (t - (toy.t || t)) / 1000); toy.t = t;
+  if (!toy.drag) {
+    toy.vy += 2300 * dt; toy.vx *= .999;
+    toy.cx += toy.vx * dt; toy.cy += toy.vy * dt; toy.rot += toy.vr * dt; toy.vr *= .985;
+    const L = toy.hw, R = innerWidth - toy.hw, T = toy.hh, B = innerHeight - toy.hh;
+    if (toy.cx < L) { toy.cx = L; hit(Math.abs(toy.vx)); toy.vx = Math.abs(toy.vx) * .55; toy.vr = -toy.vy * .3; }
+    if (toy.cx > R) { toy.cx = R; hit(Math.abs(toy.vx)); toy.vx = -Math.abs(toy.vx) * .55; toy.vr = toy.vy * .3; }
+    if (toy.cy < T) { toy.cy = T; hit(Math.abs(toy.vy)); toy.vy = Math.abs(toy.vy) * .55; }
+    if (toy.cy > B) {
+      toy.cy = B; hit(Math.abs(toy.vy)); toy.vy = -Math.abs(toy.vy) * .45; toy.vx *= .8; toy.vr = toy.vx * .25;
+      if (Math.abs(toy.vy) < 60) { toy.vy = 0; toy.rot *= .8; }
+      if (Math.abs(toy.vx) < 15 && toy.vy === 0 && Math.abs(toy.rot) < .5) { toy.rot = 0; toyPlace(); toy.raf = 0; return; }
+    }
+    if (toy.dead) return;
+    toyPlace();
+  }
+  toy.raf = requestAnimationFrame(toyLoop);
+}
+pxBtn.addEventListener("pointerdown", e => {
+  if (calm() || switching || toy.dead || e.button !== 0) return;
+  toy.drag = { x0: e.clientX, y0: e.clientY, id: e.pointerId, moving: false, samples: [] };
+});
+pxBtn.addEventListener("pointermove", e => {
+  const d = toy.drag; if (!d || e.pointerId !== d.id) return;
+  if (!d.moving) {
+    if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 7) return;
+    d.moving = true; toy.dragged = true; G.killTweensOf(pxBtn); toyMeasure(); pxBtn.setPointerCapture(e.pointerId); pxBtn.classList.add("grab");
+    d.ox = toy.cx - e.clientX; d.oy = toy.cy - e.clientY; toy.vx = toy.vy = 0; toy.stress = 0;
+    if (btnUp && !cd && !switching) startCountdown();
+    if (!toy.raf) { toy.t = 0; toy.raf = requestAnimationFrame(toyLoop); }
+  }
+  const now = performance.now();
+  let nx = e.clientX + d.ox, ny = e.clientY + d.oy;
+  const L = toy.hw, R = innerWidth - toy.hw, T = toy.hh, B = innerHeight - toy.hh;
+  d.samples.push({ x: nx, y: ny, t: now }); while (d.samples.length > 2 && now - d.samples[0].t > 60) d.samples.shift();
+  const s0 = d.samples[0], span = (now - s0.t) / 1000 || .016, vx = (nx - s0.x) / span, vy = (ny - s0.y) / span, sp = Math.hypot(vx, vy);
+  /* slamming it into an edge while holding it counts as a hit */
+  if (nx < L || nx > R || ny < T || ny > B) hit(sp * .8);
+  nx = Math.max(L, Math.min(R, nx)); ny = Math.max(T, Math.min(B, ny));
+  /* hard shaking: a fast reversal of direction adds stress; enough stress cracks it */
+  if (d.pvx != null && sp > 1200 && vx * d.pvx + vy * d.pvy < 0) {
+    if (now - (d.rev || 0) > 700) toy.stress = 0;
+    d.rev = now; toy.stress++; sndHit(.25);
+    G.fromTo(pxCv, { x: (Math.random() - .5) * 6 }, { x: 0, duration: .15, clearProps: "x" });
+    if (toy.stress >= 3) { toy.stress = 0; crack(sp); if (toy.dead) return; }
+  }
+  if (sp > 1200) { d.pvx = vx; d.pvy = vy; }
+  toy.rot = Math.max(-35, Math.min(35, toy.rot * .8 + vx * .004));
+  toy.vx = vx; toy.vy = vy; toy.cx = nx; toy.cy = ny; toyPlace();
+});
+const toyUp = e => {
+  const d = toy.drag; if (!d || e.pointerId !== d.id) return;
+  toy.drag = null; pxBtn.classList.remove("grab");
+  if (d.moving) {
+    const sp = Math.hypot(toy.vx, toy.vy); if (sp > 4200) { toy.vx *= 4200 / sp; toy.vy *= 4200 / sp; }
+    toy.vr = toy.vx * .2;
+    if (!toy.raf) { toy.t = 0; toy.raf = requestAnimationFrame(toyLoop); }
+  }
+  setTimeout(() => { toy.dragged = false; }, 0);
+};
+pxBtn.addEventListener("pointerup", toyUp);
+pxBtn.addEventListener("pointercancel", toyUp);
+pxBtn.addEventListener("dragstart", e => e.preventDefault());
 
 /* ---------- the tear ----------
    The other design is loaded ahead of time in a frame laid over the page but
