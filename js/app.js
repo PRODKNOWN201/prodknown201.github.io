@@ -75,7 +75,7 @@ pages.home = () => `
   ${orbitHTML("o-home")}
   <div class="fcols" role="list" aria-label="대표작">
     ${FEAT.map((w, k) => `<a class="fcol" role="listitem" href="#work-${esc(w.id)}" data-k="${k}" draggable="false" aria-label="${esc(w.artist + " — " + w.title)}">
-      <span class="fimg"><img src="${esc(w.cover)}" alt="" loading="lazy" draggable="false"></span>
+      <span class="fimg"><img class="fbg" src="${esc(w.cover)}" alt="" loading="lazy" draggable="false"><img class="fsq" src="${esc(w.cover)}" alt="" loading="lazy" draggable="false"></span>
       <span class="fno mono">${String(k + 1).padStart(2, "0")}</span>
       <span class="fvt">${esc(w.title.replace(/\s*\(.*\)$/, ""))}</span>
       <span class="fin">
@@ -719,7 +719,7 @@ function featCols() {
   const open = c => {
     if (c.classList.contains("open")) return;
     cols.forEach(x => x.classList.toggle("open", x === c)); wrap.classList.add("has-open");
-    if (!calm() && innerWidth >= 768) depix($("img", c), 520, 22);
+    if (!calm() && innerWidth >= 768) depix($("img.fsq", c), 520, 22);
   };
   cols.forEach(c => {
     c.addEventListener("pointerenter", e => { if (e.pointerType === "mouse" && !drag) open(c); });
