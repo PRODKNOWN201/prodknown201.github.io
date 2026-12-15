@@ -65,14 +65,16 @@ pages.home = () => `
   </div>
 </section>
 </div>
-<div class="panel p-feat">
-<section class="wrap home-feat" aria-labelledby="fw">
-  <div class="grid feat-top">
-    <h2 class="h1" id="fw" data-head>${lines(["Selected works"])}</h2>
-    <p class="mono mute feat-note" data-fade>${String(FEAT.length).padStart(2, "0")} featured records<br>Hover or tap to open</p>
+<div class="panel p-sel">
+<section class="wrap home-sel" aria-labelledby="sw">
+  <div class="grid sel-top">
+    <h2 class="h1" id="sw" data-head>${lines(["Selected works"])}</h2>
+    <p class="wk-meta" data-fade><b>${WORKS.length}</b><span class="mono mute">Records on file<br>★ ${FEAT.length} featured</span></p>
   </div>
-  <div class="fcols" role="list">
-    ${FEAT.map((w, k) => `<a class="fcol" role="listitem" href="#work-${esc(w.id)}" data-k="${k}" aria-label="${esc(w.artist + " — " + w.title)}">
+  <div class="sel-stage feat-on">
+  ${orbitHTML("o-home")}
+  <div class="fcols" role="list" aria-label="대표작">
+    ${FEAT.map((w, k) => `<a class="fcol" role="listitem" href="#work-${esc(w.id)}" data-k="${k}" draggable="false" aria-label="${esc(w.artist + " — " + w.title)}">
       <span class="fimg"><img src="${esc(w.cover)}" alt="" loading="lazy" draggable="false"></span>
       <span class="fno mono">${String(k + 1).padStart(2, "0")}</span>
       <span class="fvt">${esc(w.title.replace(/\s*\(.*\)$/, ""))}</span>
@@ -85,15 +87,9 @@ pages.home = () => `
       </span>
     </a>`).join("")}
   </div>
-</section>
-</div>
-<div class="panel p-sel">
-<section class="wrap home-sel" aria-labelledby="sw">
-  <div class="grid sel-top">
-    <h2 class="h1" id="sw" data-head>${lines(["All works"])}</h2>
-    <p class="wk-meta" data-fade><b>${WORKS.length}</b><span class="mono mute">Records on file<br>Drag to spin · Click a record</span></p>
+  <p class="feat-hint mono" aria-hidden="true"><i>↑</i> <span class="hm">Drag up</span><span class="ht">Swipe up</span> — all ${WORKS.length} works</p>
+  <button class="feat-back mono" type="button">★ Back to featured</button>
   </div>
-  ${orbitHTML("o-home")}
   <ol class="oidx mono" aria-label="크레딧 목록">${WORKS.map((w, i) => `<li${w.featured ? ' class="ft-li"' : ""}><button data-pick="${i}"><span class="mute">${w.no}</span> ${w.featured ? '<b class="ft">★</b> ' : ""}${esc(w.artist)} — ${esc(w.title)}</button></li>`).join("")}</ol>
   <div class="more"><span class="mono mute">${WORKS.length} records · 2022 — present</span></div>
 </section>
@@ -135,7 +131,7 @@ pages.home = () => `
 ${footer()}
 </div>
 </div>
-<nav class="dots mono" id="dots" aria-label="섹션">${["Intro", "Featured", "Works", "Statement", "End"].map((t, i) => `<button data-go="${i}" aria-label="${t}"><span>${String(i + 1).padStart(2, "0")}</span></button>`).join("")}</nav>`;
+<nav class="dots mono" id="dots" aria-label="섹션">${["Intro", "Works", "Statement", "End"].map((t, i) => `<button data-go="${i}" aria-label="${t}"><span>${String(i + 1).padStart(2, "0")}</span></button>`).join("")}</nav>`;
 
 /* ---------------- WORKS ---------------- */
 pages.works = () => `
@@ -711,23 +707,62 @@ function heroBg() {
   removeEventListener("resize", heroBg._d || draw); heroBg._d = draw; addEventListener("resize", draw);
   if (!calm()) G.fromTo(cv, { opacity: 0 }, { opacity: 1, duration: 1.2, ease: "steps(6)" });
 }
-/* featured columns: one opens at a time (hover on desktop, tap on phones);
-   the cover resolves from coarse blocks as it opens */
+/* featured layer: five columns sit in front of the archive ring. One opens at a
+   time (hover / tap). Dragging the layer up (or the first scroll/swipe forward)
+   sends the columns up and away and brings the ring forward; scrolling back
+   drops them in again. */
+const FL = { on: () => false, ready: () => false, hide() {}, show() {} };
 function featCols() {
-  const cols = $$(".fcol"); if (!cols.length) return;
-  const wrap = $(".fcols"), touch = matchMedia("(hover: none)").matches;
+  const stage = $(".sel-stage"), wrap = $(".fcols"); if (!stage || !wrap) { FL.ready = () => false; return; }
+  const cols = $$(".fcol", wrap), ring = $(".orbit", stage), touch = matchMedia("(hover: none)").matches;
+  let on = true, busy = false;
   const open = c => {
     if (c.classList.contains("open")) return;
     cols.forEach(x => x.classList.toggle("open", x === c)); wrap.classList.add("has-open");
     if (!calm() && innerWidth >= 768) depix($("img", c), 520, 22);
   };
   cols.forEach(c => {
-    c.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") open(c); });
+    c.addEventListener("pointerenter", e => { if (e.pointerType === "mouse" && !drag) open(c); });
     c.addEventListener("focus", () => open(c));
-    c.addEventListener("click", e => { if (touch && !c.classList.contains("open")) { e.preventDefault(); open(c); } });
+    c.addEventListener("click", e => {
+      if (moved > 6) { e.preventDefault(); return; }
+      if (touch && !c.classList.contains("open")) { e.preventDefault(); open(c); }
+    });
   });
-  wrap.addEventListener("pointerleave", e => { if (e.pointerType !== "mouse") return; cols.forEach(x => x.classList.remove("open")); wrap.classList.remove("has-open"); });
+  wrap.addEventListener("pointerleave", e => { if (e.pointerType !== "mouse" || drag) return; cols.forEach(x => x.classList.remove("open")); wrap.classList.remove("has-open"); });
   if (touch || innerWidth < 768) open(cols[0]);
+  const H = () => stage.clientHeight + 120;
+  const hide = () => {
+    if (!on || busy) return; on = false; busy = true; stage.classList.remove("feat-on"); stage.classList.add("feat-off");
+    if (homeO) homeO.stopTour && homeO.stopTour();
+    if (calm()) { G.set(cols, { y: -H(), opacity: 0 }); G.set(ring, { opacity: 1, scale: 1 }); busy = false; return; }
+    G.to(cols, { y: -H(), opacity: 0, duration: .75, ease: "power3.in", stagger: { each: .07, from: "start" }, onComplete: () => busy = false });
+    G.to(ring, { opacity: 1, scale: 1, duration: 1, delay: .35, ease: "expo.out" });
+  };
+  const show = () => {
+    if (on || busy) return; on = true; busy = true; stage.classList.add("feat-on"); stage.classList.remove("feat-off");
+    if (calm()) { G.set(cols, { y: 0, opacity: 1 }); G.set(ring, { opacity: .1, scale: .9 }); busy = false; return; }
+    G.to(ring, { opacity: .1, scale: .9, duration: .6, ease: "power2.out" });
+    G.fromTo(cols, { y: -H(), opacity: 0 }, { y: 0, opacity: 1, duration: .9, ease: "expo.out", stagger: { each: .07, from: "end" }, onComplete: () => busy = false });
+  };
+  G.set(ring, { opacity: .1, scale: .9 });
+  FL.on = () => on; FL.ready = () => document.body.contains(stage); FL.hide = hide; FL.show = show;
+  $(".feat-back", stage).addEventListener("click", show);
+  /* drag up with the mouse: the columns follow the hand, release past the line to lift them away */
+  let drag = null, moved = 0;
+  wrap.addEventListener("dragstart", e => e.preventDefault());
+  wrap.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" || e.button !== 0 || !on || busy) return; drag = { y: e.clientY }; moved = 0; });
+  addEventListener("pointermove", e => {
+    if (!drag) return;
+    const dy = Math.min(0, e.clientY - drag.y); moved = Math.max(moved, -dy);
+    if (moved > 6) { wrap.classList.add("dragging"); cols.forEach((c, k) => G.set(c, { y: dy * (1 + k * .08), opacity: Math.max(.2, 1 + dy / 420) })); G.set(ring, { opacity: .1 + Math.min(.9, -dy / 300), scale: .9 + Math.min(.1, -dy / 3000) }); }
+  });
+  addEventListener("pointerup", () => {
+    if (!drag) return; drag = null; wrap.classList.remove("dragging");
+    if (moved > 90) hide();
+    else if (moved > 6) { G.to(cols, { y: 0, opacity: 1, duration: .6, ease: "expo.out" }); G.to(ring, { opacity: .1, scale: .9, duration: .5 }); }
+    setTimeout(() => moved = 0, 0);
+  });
 }
 
 function homeOrbit() {
@@ -755,14 +790,18 @@ function deck() {
   const goTo = i => {
     i = Math.max(0, Math.min(panels.length - 1, i));
     if (i === idx || performance.now() < lock) return;
+    if (panels[idx].classList.contains("p-sel") && FL.ready()) {
+      if (i > idx && FL.on()) { FL.hide(); lock = performance.now() + 1000; return; }
+      if (i < idx && !FL.on() && i === idx - 1) { FL.show(); lock = performance.now() + 1000; return; }
+    }
     const from = idx; idx = i;
     const mark_ = () => dots.forEach((b, k) => b.toggleAttribute("aria-current", k === idx));
     if (!calm() && from === 0 && i === 1) { const m = innerWidth < 768; lock = performance.now() + (m ? 760 : 1500); (m ? signalInLite : signalIn)(d, panels[1], show); mark_(); return; }
-    if (!calm() && from === 2 && i === 3) { lock = performance.now() + 1700; lightIn(d, panels[3], show); mark_(); return; }
-    if (!calm() && from === 3 && i === 4) { lock = performance.now() + 1500; focusIn(d, panels[4], show); mark_(); return; }
+    if (!calm() && from === 1 && i === 2) { lock = performance.now() + 1700; lightIn(d, panels[2], show); mark_(); return; }
+    if (!calm() && from === 2 && i === 3) { lock = performance.now() + 1500; focusIn(d, panels[3], show); mark_(); return; }
     if (!calm() && from === 1 && i === 0) { const m = innerWidth < 768; lock = performance.now() + (m ? 760 : 1500); (m ? signalInLite : signalIn)(d, panels[0], show); mark_(); return; }
-    if (!calm() && from === 3 && i === 2) { lock = performance.now() + 1700; lightOut(d, panels[2], show); mark_(); return; }
-    if (!calm() && from === 4 && i === 3) { lock = performance.now() + 1500; focusIn(d, panels[3], show); mark_(); return; }
+    if (!calm() && from === 2 && i === 1) { lock = performance.now() + 1700; lightOut(d, panels[1], show); mark_(); return; }
+    if (!calm() && from === 3 && i === 2) { lock = performance.now() + 1500; focusIn(d, panels[2], show); mark_(); return; }
     lock = performance.now() + (calm() ? 120 : 1250); show();
     if (!calm()) G.fromTo($$(".ln>span", panels[i]), { yPercent: 108, skewY: 6 }, { yPercent: 0, skewY: 0, duration: 1.1, delay: .35, ease: "expo.out", stagger: .07 });
   };
