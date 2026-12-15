@@ -624,3 +624,10 @@ body.decked .fp{touch-action:none}
 html.px .ab-nums div b,html.px .wk-meta b{line-height:1.12!important;margin-bottom:.22em}
 html.px .ab-nums div{display:flex;flex-direction:column;gap:6px}
 @media(max-width:900px){html.px .ab-spec .ab-side{margin-bottom:20px}}
+
+/* featured works: a small star chip on the cover, a label in the credit, a star in the lists */
+.rec .fb{position:absolute;left:6px;top:6px;z-index:2;font:700 11px/1 var(--mono);font-style:normal;color:#000;background:#fff;padding:4px 5px 3px;pointer-events:none}
+.info .ft{color:#fff;letter-spacing:.06em}
+.oidx .ft{color:#fff;font-weight:400}
+.oidx .ft-li button{color:#fff}
+html.px .rec .fb{font-size:12px!important;line-height:1!important}

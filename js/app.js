@@ -71,7 +71,7 @@ pages.home = () => `
     <p class="wk-meta" data-fade><b>${WORKS.length}</b><span class="mono mute">Records on file<br>Drag to spin · Click a record</span></p>
   </div>
   ${orbitHTML("o-home")}
-  <ol class="oidx mono" aria-label="크레딧 목록">${WORKS.map((w, i) => `<li><button data-pick="${i}"><span class="mute">${w.no}</span> ${esc(w.artist)} — ${esc(w.title)}</button></li>`).join("")}</ol>
+  <ol class="oidx mono" aria-label="크레딧 목록">${WORKS.map((w, i) => `<li${w.featured ? ' class="ft-li"' : ""}><button data-pick="${i}"><span class="mute">${w.no}</span> ${w.featured ? '<b class="ft">★</b> ' : ""}${esc(w.artist)} — ${esc(w.title)}</button></li>`).join("")}</ol>
   <div class="more"><span class="mono mute">${WORKS.length} records · 2022 — present</span></div>
 </section>
 </div>
@@ -124,7 +124,7 @@ pages.works = () => `
   </div>
 </section>
 <section class="wrap orbit-sec">${orbitHTML("o-works")}
-  <ol class="oidx mono" aria-label="전체 크레딧 목록">${WORKS.map((w, i) => `<li><button data-pick="${i}"><span class="mute">${w.no}</span> ${esc(w.artist)} — ${esc(w.title)}</button></li>`).join("")}</ol>
+  <ol class="oidx mono" aria-label="전체 크레딧 목록">${WORKS.map((w, i) => `<li${w.featured ? ' class="ft-li"' : ""}><button data-pick="${i}"><span class="mute">${w.no}</span> ${w.featured ? '<b class="ft">★</b> ' : ""}${esc(w.artist)} — ${esc(w.title)}</button></li>`).join("")}</ol>
 </section>
 <div style="height:clamp(80px,10vw,160px)"></div>
 ${footer()}`;
@@ -140,7 +140,7 @@ function orbitHTML(id) {
 function infoHTML(w) {
   const q = encodeURIComponent(`${w.artist} ${w.title}`), L = w.links || {};
   const tracks = w.tracks && w.tracks.length > 1 ? `<p class="trk2 mono mute">${w.tracks.map(t => esc(t.title) + (t.isTitle ? " ★" : "")).join(" / ")}</p>` : "";
-  return `<p class="mono mute">${w.no}${w.year ? " · " + w.year : ""}</p>
+  return `<p class="mono mute">${w.featured ? `<span class="ft">★ Featured</span> · ` : ""}${w.no}${w.year ? " · " + w.year : ""}</p>
     <h3>${esc(w.title)}</h3>
     <p class="by">${esc(w.artist)}${w.album ? `<span class="mute"> — ${esc(w.album)}${w.note ? ` (${esc(w.note)})` : ""}</span>` : ""}</p>
     <p class="role">${w.roles.length ? w.roles.map(r => esc(roleLabel[r] || r)).join(" / ") : '<span class="mute">Role to be confirmed</span>'}</p>
@@ -152,7 +152,7 @@ const idleHTML = n => `<p class="mono mute">KNOWN® — ${n} records</p><h3 clas
 function orbit(el, list, pickId, opt = {}) {
   const ring = $(".ring", el), info = $(".info", el), px = $(".px", el);
   const N = list.length;
-  ring.innerHTML = list.map((w, i) => `<button class="rec" data-i="${i}" aria-label="${esc(w.artist + " — " + w.title)}">${w.cover ? `<img src="${esc(w.cover)}" alt="" draggable="false">` : `<span class="tcov"><span class="n">${w.no}</span><span class="tt">${esc(w.title)}</span><span class="n">${esc(w.artist)}</span></span>`}</button>`).join("");
+  ring.innerHTML = list.map((w, i) => `<button class="rec${w.featured ? " feat" : ""}" data-i="${i}" aria-label="${esc((w.featured ? "대표작: " : "") + w.artist + " — " + w.title)}">${w.featured ? `<i class="fb" aria-hidden="true">★</i>` : ""}${w.cover ? `<img src="${esc(w.cover)}" alt="" draggable="false">` : `<span class="tcov"><span class="n">${w.no}</span><span class="tt">${esc(w.title)}</span><span class="n">${esc(w.artist)}</span></span>`}</button>`).join("");
   const recs = $$(".rec", ring);
   const hv = list.map(() => 0), sv = list.map(() => 0); let dim = 0, spd = 1; const api = { shrink: 1 };
   let rot = 0, vel = calm() ? 0 : .0016, target = null, sel = -1, hover = -1, drag = null, raf = 0, W = 0, H = 0;
@@ -208,8 +208,27 @@ function orbit(el, list, pickId, opt = {}) {
     });
     raf = requestAnimationFrame(frame);
   }
+  /* featured tour: when the ring comes into view it steps through the featured
+     records on its own (front + info), until the visitor touches anything */
+  const tourIdx = opt.tour && pickId == null ? list.map((w, i) => [w.featured, i]).filter(a => a[0]).sort((a, b) => a[0] - b[0]).map(a => a[1]) : [];
+  let tourOn = tourIdx.length > 0 && !calm(), tourT = 0, tourK = 0, vis = false;
+  const stopTour = () => { tourOn = false; clearTimeout(tourT); };
+  const tourNext = () => {
+    if (!tourOn || !vis || !document.body.contains(el)) return;
+    if (hover >= 0) { tourT = setTimeout(tourNext, 1500); return; }   /* wait while a cover is under the mouse */
+    pick(tourIdx[tourK % tourIdx.length]); tourK++; tourT = setTimeout(tourNext, 4600);
+  };
+  if (tourOn && "IntersectionObserver" in window) {
+    const tio = new IntersectionObserver(es => {
+      if (!document.body.contains(el)) { tio.disconnect(); return; }
+      const v = es[0].isIntersecting;
+      if (v && !vis) { vis = true; clearTimeout(tourT); tourT = setTimeout(tourNext, tourK ? 1400 : 900); }
+      else if (!v && vis) { vis = false; clearTimeout(tourT); }
+    }, { threshold: .45 });
+    tio.observe(el);
+  }
   /* input: drag to spin (with inertia), wheel spins, click picks */
-  el.addEventListener("pointerdown", e => { drag = { x: e.clientX, r: rot, t: performance.now(), moved: 0 }; target = null; el.setPointerCapture(e.pointerId); });
+  el.addEventListener("pointerdown", e => { stopTour(); drag = { x: e.clientX, r: rot, t: performance.now(), moved: 0 }; target = null; el.setPointerCapture(e.pointerId); });
   el.addEventListener("pointermove", e => {
     if (!drag) return;
     const dx = e.clientX - drag.x; drag.moved = Math.max(drag.moved, Math.abs(dx));
@@ -226,17 +245,17 @@ function orbit(el, list, pickId, opt = {}) {
     } else { vel = Math.max(-.03, Math.min(.03, vel)); const decay = () => { if (drag || target !== null) return; vel *= .95; if (Math.abs(vel) > .0016) requestAnimationFrame(decay); else vel = calm() ? 0 : .0016 * Math.sign(vel || 1); }; decay(); }
   };
   el.addEventListener("pointerup", end); el.addEventListener("pointercancel", () => drag = null);
-  el.addEventListener("wheel", e => { if (!e.shiftKey && Math.abs(e.deltaX) < Math.abs(e.deltaY)) return; e.preventDefault(); rot -= (e.deltaX || e.deltaY) * .002; }, { passive: false });
+  el.addEventListener("wheel", e => { if (!e.shiftKey && Math.abs(e.deltaX) < Math.abs(e.deltaY)) return; e.preventDefault(); stopTour(); rot -= (e.deltaX || e.deltaY) * .002; }, { passive: false });
   recs.forEach((b, i) => {
     b.addEventListener("pointerenter", () => { hover = i; PX() && depix($("img", b), 380, 16); }); b.addEventListener("pointerleave", () => hover === i && (hover = -1));
-    b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(i); } });
+    b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); stopTour(); pick(i); } });
   });
   el.tabIndex = -1;
-  el.addEventListener("keydown", e => { if (e.key === "ArrowRight") pick(((sel < 0 ? -1 : sel) + 1) % N); if (e.key === "ArrowLeft") pick(((sel < 0 ? 0 : sel) - 1 + N) % N); if (e.key === "Escape") pick(-1); });
+  el.addEventListener("keydown", e => { stopTour(); if (e.key === "ArrowRight") pick(((sel < 0 ? -1 : sel) + 1) % N); if (e.key === "ArrowLeft") pick(((sel < 0 ? 0 : sel) - 1 + N) % N); if (e.key === "Escape") pick(-1); });
   info.innerHTML = idleHTML(N);
   frame();
   if (pickId != null) setTimeout(() => pick(pickId), 400);
-  api.pick = pick; return api;
+  api.pick = i => { stopTour(); pick(i); }; api.stopTour = stopTour; return api;
 }
 
 /* ---------------- ABOUT ---------------- */
@@ -671,7 +690,7 @@ function heroBg() {
 }
 function homeOrbit() {
   setTimeout(deck, 0);
-  const o = homeO = orbit($("#o-home"), WORKS, null, { rf: .36, max: 520, tilt: .55 });
+  const o = homeO = orbit($("#o-home"), WORKS, null, { rf: .36, max: 520, tilt: .55, tour: true });
   $$(".home-sel [data-pick]").forEach(b => b.onclick = () => { o.pick(+b.dataset.pick); $("#o-home").scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "center" }); });
 }
 
@@ -830,7 +849,7 @@ function peek(list, sel) {
 
 bind.works = r => {
   const i = r && r.id ? WORKS.findIndex(w => w.id === r.id) : -1;
-  const o = orbit($("#o-works"), WORKS, i >= 0 ? i : null);
+  const o = orbit($("#o-works"), WORKS, i >= 0 ? i : null, { tour: true });
   $$(".oidx [data-pick]").forEach(b => b.onclick = () => { o.pick(+b.dataset.pick); $("#o-works").scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "center" }); });
 };
 bind.work = bind.works;
