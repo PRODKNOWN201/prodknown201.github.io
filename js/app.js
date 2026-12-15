@@ -100,7 +100,7 @@ pages.home = () => `
   <div class="wrap">
     <div class="ab3-top">
       <h2 id="st" data-head>${lines([esc(P.motto[0]), `<span class="in">${esc(P.motto[1])}</span>`])}</h2>
-      <div class="ab-side"><p class="mono mute">Profile</p><div class="lang" role="group" aria-label="소개 언어"><button data-lang="ko" aria-pressed="${lang === "ko"}">KOR</button><button data-lang="en" aria-pressed="${lang === "en"}">ENG</button></div></div>
+      <div class="ab-side"><a class="ig" href="${esc(P.instagram.url)}" target="_blank" rel="noopener" translate="no" aria-label="인스타그램 ${esc(P.instagram.label)} (새 탭)"><span class="ig-k mono">Instagram</span><span class="ig-h">${esc(P.instagram.label)}<i aria-hidden="true">↗</i></span></a><p class="mono mute">Profile</p><div class="lang" role="group" aria-label="소개 언어"><button data-lang="ko" aria-pressed="${lang === "ko"}">KOR</button><button data-lang="en" aria-pressed="${lang === "en"}">ENG</button></div></div>
     </div>
     <div class="ab3-mid">
       <div class="ab-bio" id="bio" data-rev>${bioHTML()}</div>
@@ -291,6 +291,7 @@ pages.about = () => `
 <section class="ab-spec wrap">
   <div class="grid">
     <div class="ab-side">
+      <a class="ig" href="${esc(P.instagram.url)}" target="_blank" rel="noopener" translate="no" aria-label="인스타그램 ${esc(P.instagram.label)} (새 탭)"><span class="ig-k mono">Instagram</span><span class="ig-h">${esc(P.instagram.label)}<i aria-hidden="true">↗</i></span></a>
       <p class="mono mute">Profile</p>
       <div class="lang" role="group" aria-label="소개 언어"><button data-lang="ko" aria-pressed="${lang === "ko"}">KOR</button><button data-lang="en" aria-pressed="${lang === "en"}">ENG</button></div>
     </div>
