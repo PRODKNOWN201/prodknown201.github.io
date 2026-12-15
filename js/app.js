@@ -1135,10 +1135,11 @@ let AC = null;
 /* one master volume for every sound on the site (the pixel-mode music and the effects).
    Five steps: off + four bars, remembered between visits. */
 const VOL = (() => {
-  const LV = [0, .25, .5, .75, 1];
+  /* effects use LV; the music uses BG, spaced ~6 dB apart (about -35 / -28 / -22 / -16 LUFS for this track) */
+  const LV = [0, .35, .6, .8, 1], BG = [0, .067, .15, .3, .6];
   let lv = 2, last = 2;
   try { const v = localStorage.getItem("known-vol"); if (v != null && LV[+v] != null) { lv = +v; last = lv || 2; } } catch (e) {}
-  return { LV, get level() { return lv; }, gain: () => LV[lv], set(n) { lv = n; if (n) last = n; try { localStorage.setItem("known-vol", n); } catch (e) {} }, last: () => last };
+  return { LV, get level() { return lv; }, gain: () => LV[lv], bg: () => BG[lv], set(n) { lv = n; if (n) last = n; try { localStorage.setItem("known-vol", n); } catch (e) {} }, last: () => last };
 })();
 let MASTER = null;
 function OUT() { const a = AC; if (!MASTER) { MASTER = a.createGain(); MASTER.gain.value = VOL.gain(); MASTER.connect(a.destination); } return MASTER; }
@@ -1173,18 +1174,18 @@ const sfx = {
    speaker + four bars in the top bar set the volume for every sound. */
 const BGM = (() => {
   let el = null, src = null, g = null, an = null, bins = null, on = false, duck = 1, raf = 0;
-  const target = () => (on && VOL.level ? .55 * duck : 0);
+  const target = () => (on && VOL.level ? VOL.bg() * duck : 0);
   const build = () => {
     if (el || !SND.bgm) return !!el;
     el = new Audio(); el.src = SND.bgm; el.loop = true; el.preload = "auto"; el.crossOrigin = "anonymous";
     const a = audio_();
-    if (a) { try { src = a.createMediaElementSource(el); g = a.createGain(); g.gain.value = 0; an = a.createAnalyser(); an.fftSize = 64; bins = new Uint8Array(an.frequencyBinCount); src.connect(g).connect(an).connect(OUT()); } catch (e) { src = null; } }
+    if (a) { try { src = a.createMediaElementSource(el); g = a.createGain(); g.gain.value = 0; an = a.createAnalyser(); an.fftSize = 64; bins = new Uint8Array(an.frequencyBinCount); src.connect(g).connect(an).connect(a.destination); } catch (e) { src = null; } }
     if (!src) el.volume = 0;
     return true;
   };
   const ramp = (v, t) => {
     if (g && AC) { const n = AC.currentTime; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.linearRampToValueAtTime(v, n + t); }
-    else if (el) G ? G.to(el, { volume: Math.min(1, v * VOL.gain()), duration: t, overwrite: true }) : el.volume = Math.min(1, v * VOL.gain());
+    else if (el) G ? G.to(el, { volume: Math.min(1, v), duration: t, overwrite: true }) : el.volume = Math.min(1, v);
   };
   const play = () => { if (!el || document.hidden || !VOL.level) return; audio_(); const p = el.play(); if (p) p.catch(() => armGesture()); };
   let armed = false;
