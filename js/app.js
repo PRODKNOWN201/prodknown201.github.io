@@ -719,8 +719,8 @@ function featCols() {
   wrap.addEventListener("pointermove", e => { px_ = e.clientX; py_ = e.clientY; });
   const hoverOpen = c => {
     if (performance.now() < settle) return;
-    open(c); settle = performance.now() + 650;
-    setTimeout(() => { const u = document.elementFromPoint(px_, py_); const cc = u && u.closest && u.closest(".fcol"); if (cc && cc !== c && wrap.contains(cc) && !drag) hoverOpen(cc); }, 680);
+    open(c); settle = performance.now() + 350;
+    setTimeout(() => { const u = document.elementFromPoint(px_, py_); const cc = u && u.closest && u.closest(".fcol"); if (cc && cc !== c && wrap.contains(cc) && !drag) hoverOpen(cc); }, 380);
   };
   cols.forEach(c => {
     /* open only on a real mouse movement: when the page slides in under a still cursor the

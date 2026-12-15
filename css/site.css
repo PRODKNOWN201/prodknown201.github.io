@@ -568,7 +568,7 @@ html.px .rec .fb{font-size:12px!important;line-height:1!important}
 .feat-note{grid-column:9/13;text-align:right;margin:0;line-height:1.7}
 .fcols{display:flex;gap:6px;height:min(68vh,720px);min-height:420px}
 .fcol{position:relative;flex:1 1 0;min-width:0;overflow:hidden;background:#0d0d0d;color:#fff;text-decoration:none;cursor:pointer;
-  transition:flex-grow .75s cubic-bezier(.7,0,.2,1);outline:none}
+  transition:flex-grow .4s cubic-bezier(.6,0,.2,1);outline:none}
 .fcol:focus-visible{box-shadow:inset 0 0 0 2px #fff}
 .fimg{position:absolute;inset:0}
 .fimg .fbg{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(1) brightness(.5) contrast(1.05);transform:scale(1.12);
@@ -579,7 +579,7 @@ html.px .rec .fb{font-size:12px!important;line-height:1!important}
   font:800 clamp(22px,2.4vw,42px)/1 var(--display);letter-spacing:-.02em;text-transform:uppercase;white-space:nowrap;max-height:calc(100% - 70px);overflow:hidden;
   transition:opacity .35s ease}
 .fin{position:absolute;left:clamp(18px,2vw,32px);right:clamp(18px,2vw,32px);bottom:clamp(18px,2vw,30px);z-index:2;display:flex;flex-direction:column;gap:8px;
-  opacity:0;transform:translateY(14px);transition:opacity .35s ease,transform .5s ease;pointer-events:none}
+  opacity:0;transform:translateY(14px);transition:opacity .2s ease,transform .3s ease;pointer-events:none}
 .fin .fa{font-size:12px;letter-spacing:.08em;text-transform:uppercase}
 .fin .ftt{font:800 clamp(30px,3.6vw,64px)/.95 var(--display);letter-spacing:-.035em}
 .fin .frole{font-size:clamp(14px,1.1vw,17px);color:#e8e8e8}
@@ -590,7 +590,7 @@ html.px .rec .fb{font-size:12px!important;line-height:1!important}
 .fcols .fcol.open{flex-grow:4.2}
 .fcol.open .fimg .fbg{filter:blur(30px) brightness(.4) saturate(1.15);transform:scale(1.3)}
 .fcol.open .fvt{opacity:0}
-.fcol.open .fin{opacity:1;transform:none;transition-delay:.28s,.28s}
+.fcol.open .fin{opacity:1;transform:none;transition-delay:.12s,.12s}
 .fcols.has-open .fcol:not(.open) .fvt{opacity:.55}
 @media (hover:hover){.fcol:not(.open):hover .fimg .fbg{filter:grayscale(.6) brightness(.65)}}
 /* home deck */
@@ -657,7 +657,7 @@ body.decked .p-sel .sel-stage .fcols{margin-right:34px!important}
 .fsq{position:absolute;right:clamp(18px,2vw,32px);top:50%;z-index:1;display:block;aspect-ratio:1/1;object-fit:cover;
   height:min(100cqh - 56px, 58cqw);width:auto;
   opacity:0;transform:translateY(-50%) scale(.94);box-shadow:0 30px 70px -24px rgba(0,0,0,.8);
-  transition:opacity .45s ease .2s,transform .9s cubic-bezier(.2,.7,.2,1) .15s;pointer-events:none}
+  transition:opacity .25s ease .1s,transform .5s cubic-bezier(.2,.7,.2,1) .08s;pointer-events:none}
 .fcol.open .fsq{opacity:1;transform:translateY(-50%) scale(1)}
 .fcol.open .fin{right:calc(min(100cqh - 56px, 58cqw) + clamp(18px,2vw,32px) + 28px)}
 .fcol.open::after{background:linear-gradient(90deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,.15) 55%,rgba(0,0,0,0) 100%)}
@@ -673,7 +673,7 @@ body.decked .p-sel .sel-stage .fcols{margin-right:34px!important}
    opening one lets the group spread to the full width */
 @media (min-width:768px){
   .sel-stage .fcols{left:var(--fgap);right:var(--fgap);--fgap:clamp(0px,(100% - 860px) * .16,220px);
-    transition:left .75s cubic-bezier(.7,0,.2,1),right .75s cubic-bezier(.7,0,.2,1)}
+    transition:left .4s cubic-bezier(.6,0,.2,1),right .4s cubic-bezier(.6,0,.2,1)}
   .sel-stage .fcols.has-open{--fgap:0px}
   body.decked .p-sel .sel-stage .fcols{margin-right:0!important;right:calc(var(--fgap) + 34px);left:calc(var(--fgap) + min(var(--fgap), 34px))}
 }
