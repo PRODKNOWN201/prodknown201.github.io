@@ -875,10 +875,48 @@ function deck() {
     if (e.key === "Home") goTo(0); if (e.key === "End") goTo(panels.length - 1);
   };
   let ty = null, tx = 0;
-  const ts = e => { ty = e.touches[0].clientY; tx = e.touches[0].clientX; };
-  const te = e => { if (ty == null) return; const dy = ty - e.changedTouches[0].clientY, dx = tx - e.changedTouches[0].clientX; if (Math.abs(dy) > 40 && Math.abs(dy) > Math.abs(dx) * 1.2) goTo(idx + Math.sign(dy)); ty = null; };
+  /* phones, all-credits view (featured lifted away): sideways drags only turn the ring.
+     - a swipe counts as vertical only if it is steep (about 60°) and long
+     - for half a second after turning the ring, vertical swipes are ignored
+     - going back to the featured works is a pull: the view stretches down, a bar fills,
+       and letting go at the end goes back; letting go earlier springs back */
+  const archive = () => innerWidth < 768 && FL.ready() && !FL.on() && panels[idx].classList.contains("p-sel");
+  let g = null, ringAt = 0, pullEl = null;
+  const pullUI = () => {
+    if (pullEl && pullEl.isConnected) return pullEl;
+    pullEl = document.createElement("div"); pullEl.className = "pull-back mono"; pullEl.setAttribute("aria-hidden", "true");
+    pullEl.innerHTML = '<span class="pb-t">↓ Pull for featured</span><i><b></b></i>';
+    $(".p-sel").appendChild(pullEl); return pullEl;
+  };
+  const pullSet = (k, done) => {
+    const el = pullUI(), view = $(".p-sel .home-sel");
+    el.style.opacity = Math.min(1, k * 1.6).toFixed(2); $("b", el).style.transform = `scaleX(${Math.min(1, k).toFixed(3)})`;
+    el.classList.toggle("ready", k >= 1); $(".pb-t", el).textContent = k >= 1 ? "Release for featured ↑" : "↓ Pull for featured";
+    if (view) view.style.transform = `translateY(${(110 * (1 - Math.exp(-k * 1.2))).toFixed(1)}px)`;
+    if (done) { if (view) G ? G.to(view, { y: 0, duration: .45, ease: "power3.out", clearProps: "transform" }) : view.style.transform = ""; G ? G.to(el, { opacity: 0, duration: .25 }) : el.style.opacity = 0; }
+  };
+  const ts = e => { ty = e.touches[0].clientY; tx = e.touches[0].clientX; g = archive() ? { lock: null, k: 0 } : null; };
+  const te = e => {
+    if (ty == null) return;
+    const dy = ty - e.changedTouches[0].clientY, dx = tx - e.changedTouches[0].clientX; ty = null;
+    if (g) {
+      const G_ = g; g = null;
+      if (G_.lock === "x") { ringAt = performance.now(); return; }
+      if (G_.lock === "pull") { const go = G_.k >= 1; pullSet(go ? 1 : G_.k, true); if (go) goTo(idx - 1); return; }
+      if (performance.now() - ringAt < 500) return;
+      if (dy > 80 && dy > Math.abs(dx) * 1.7) goTo(idx + 1);
+      return;
+    }
+    if (Math.abs(dy) > 40 && Math.abs(dy) > Math.abs(dx) * 1.2) goTo(idx + Math.sign(dy));
+  };
   /* keep the page itself still: the swipe decides, the browser doesn't scroll */
-  const tm = e => { if (e.touches.length === 1 && !e.target.closest(".orbit")) e.preventDefault(); };
+  const tm = e => {
+    if (e.touches.length === 1 && !e.target.closest(".orbit")) e.preventDefault();
+    if (!g || ty == null) return;
+    const down = e.touches[0].clientY - ty, side = e.touches[0].clientX - tx;
+    if (!g.lock && Math.hypot(down, side) > 12) g.lock = (down > 0 && down > Math.abs(side) * 1.7 && performance.now() - ringAt > 500) ? "pull" : Math.abs(side) > Math.abs(down) ? "x" : "y";
+    if (g.lock === "pull") { g.k = Math.max(0, down) / 140; pullSet(g.k); }
+  };
   const resize = () => { if (innerHeight < 480 || (innerWidth >= 768 && innerHeight < 560)) { deckOff(); return; } setPH(); d.style.transition = "none"; show(); void d.offsetWidth; d.style.transition = ""; };
   addEventListener("wheel", wheel, { passive: false }); addEventListener("keydown", key); addEventListener("touchstart", ts, { passive: true }); addEventListener("touchmove", tm, { passive: false }); addEventListener("touchend", te); addEventListener("resize", resize);
   dots.forEach((b, k) => b.onclick = () => goTo(k));

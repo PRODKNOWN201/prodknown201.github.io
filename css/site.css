@@ -828,3 +828,10 @@ html.still .vol{display:none!important}
   .fvt{transition:opacity .4s ease}
   .fcol .fimg .fbg{transition:filter .7s ease,transform .9s cubic-bezier(.22,1,.36,1)}
 }
+
+/* phones: pull-to-go-back indicator in the all-credits view */
+.pull-back{position:absolute;left:50%;top:calc(var(--nav) + 52px);z-index:30;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;opacity:0;pointer-events:none;color:#fff;font-size:10px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.pull-back i{display:block;width:96px;height:2px;background:rgba(255,255,255,.25);overflow:hidden}
+.pull-back b{display:block;height:100%;background:#fff;transform-origin:left;transform:scaleX(0)}
+.pull-back.ready{color:#fff}
+.pull-back.ready i{background:#fff}
