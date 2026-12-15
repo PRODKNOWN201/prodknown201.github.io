@@ -17,7 +17,7 @@ const SELECTED = WORKS.filter(w => w.selected);
 const FEAT = WORKS.filter(w => w.featured).sort((a, b) => a.featured - b.featured);
 const PX = () => document.documentElement.classList.contains("px");
 const roleCount = r => WORKS.filter(w => w.roles.includes(r)).length;
-const roleLabel = { Composition: "Composition", Production: "Production", Arrangement: "Arrangement", Lyrics: "Lyrics", Guitar: "Guitar (Session)" };
+const roleLabel = { Composition: "Composition", Production: "Production", Arrangement: "Arrangement", Lyrics: "Lyrics", Guitar: "Guitar (Session)", Drums: "Drums (Session)" };
 const rolesTxt = w => w.roles.length ? w.roles.map(r => roleLabel[r] || r).join(" · ") : "Credit role to be confirmed";
 const artists = [...new Set(WORKS.map(w => w.artist))];
 const fmt = t => !isFinite(t) ? "0:00" : `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
