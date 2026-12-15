@@ -1290,50 +1290,45 @@ function prepInside() {
 }
 function killInside() { if (inside) { inside.remove(); inside = null; } }
 function tear(ox, oy, mid, end) {
+  /* a round opening grows from the button; its rim is drawn on the pixel grid
+     (a stepped, slightly ragged circle) with cells sparking along it, and the
+     other design is live inside */
   const f = inside, W = innerWidth, H = innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
   const cv = document.createElement("canvas"); cv.className = "px-tearedge"; cv.width = W * dpr; cv.height = H * dpr;
   document.body.appendChild(cv); const c = cv.getContext("2d"); c.scale(dpr, dpr);
-  /* a fixed jagged profile for each lip of the tear */
-  const N = 120, L = [], R = [];
-  let a = 0, b = 0;
-  for (let i = 0; i <= N; i++) { a = a * .55 + (Math.random() * 2 - 1) * .9; b = b * .55 + (Math.random() * 2 - 1) * .9; L.push(a); R.push(b); }
-  const fib = Array.from({ length: N + 1 }, () => Math.random());
+  const bs = Math.max(12, Math.round(W / 90)), rows = Math.ceil(H / bs) + 1;
+  const jag = Array.from({ length: rows }, () => [Math.random(), Math.random()]);
+  const far = Math.hypot(Math.max(ox, W - ox), Math.max(oy, H - oy)) + bs * 3;
   const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-  const CRACK = 520, OPEN = 1650, t0 = performance.now(), far = Math.max(ox, W - ox) * 1.25;
-  const edges = (p, o) => {
-    /* p: crack length 0..1, o: opening 0..1 */
-    const reach = p * Math.max(oy, H - oy) * 1.05 + o * H, wmax = Math.pow(o, 1.5) * far, lp = [], rp = [];
-    for (let i = 0; i <= N; i++) {
-      const y = i / N * H, d = Math.abs(y - oy);
-      let w = 0;
-      if (d < reach) { const k = 1 - d / Math.max(1, reach); w = wmax * Math.pow(Math.max(0, k), .9 * (1 - o) + .02) + 1.2; }
-      const j = Math.min(1, w / 14) * 9;
-      lp.push([ox - w * (1 + .1 * L[i]) - j * L[i], y]); rp.push([ox + w * (1 + .1 * R[i]) + j * R[i], y]);
-    }
-    return [lp, rp];
-  };
-  let swapped = false;
+  const DUR = 1700, t0 = performance.now(); let swapped = false;
   const frame = t => {
-    const e = t - t0, p = Math.min(1, e / CRACK), o = ease(Math.min(1, Math.max(0, (e - CRACK * .55) / OPEN)));
-    const [lp, rp] = edges(p, o);
-    const poly = lp.concat(rp.slice().reverse());
-    f.style.clipPath = "polygon(" + poly.map(q => q[0].toFixed(1) + "px " + q[1].toFixed(1) + "px").join(",") + ")";
-    c.clearRect(0, 0, W, H);
-    if (o < 1) {
-      /* shadow just inside the opening */
-      c.save(); c.beginPath(); poly.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.clip();
-      c.strokeStyle = "rgba(0,0,0,.55)"; c.lineWidth = 26; c.shadowColor = "rgba(0,0,0,.8)"; c.shadowBlur = 22;
-      [lp, rp].forEach(side => { c.beginPath(); side.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.stroke(); });
-      c.restore();
-      /* torn fibres along both lips */
-      [[lp, -1], [rp, 1]].forEach(([side, dir]) => {
-        c.beginPath(); side.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]));
-        c.strokeStyle = "rgba(235,235,228,.85)"; c.lineWidth = 1.6; c.stroke();
-        c.fillStyle = "rgba(235,235,228,.55)";
-        side.forEach((q, i) => { if (fib[i] < .55) return; const len = 2 + fib[i] * 7; c.fillRect(q[0] + (dir < 0 ? -len : 0), q[1] - .6, len, 1.2); });
-      });
+    const e = t - t0, k = Math.min(1, e / DUR), r = ease(k) * far;
+    const L = [], R = [], rim = [];
+    for (let i = 0; i < rows; i++) {
+      const y0 = i * bs, yc = y0 + bs / 2, dy = Math.abs(yc - oy);
+      if (dy >= r) continue;
+      const w = Math.sqrt(r * r - dy * dy);
+      /* quantise to the cell grid, nudged a cell in or out so the circle reads as pixels, not a curve */
+      const nl = Math.round((w + (jag[i][0] - .5) * bs * 1.6) / bs), nr = Math.round((w + (jag[i][1] - .5) * bs * 1.6) / bs);
+      const xl = Math.round(ox / bs) * bs - nl * bs, xr = Math.round(ox / bs) * bs + nr * bs;
+      if (xr <= xl) continue;
+      L.push([xl, y0], [xl, y0 + bs]); R.push([xr, y0], [xr, y0 + bs]); rim.push([xl, xr, y0]);
     }
-    if (e < CRACK * .55 + OPEN) { requestAnimationFrame(frame); return; }
+    if (L.length) f.style.clipPath = "polygon(" + L.concat(R.reverse()).map(q => q[0] + "px " + q[1] + "px").join(",") + ")";
+    c.clearRect(0, 0, W, H);
+    if (k < 1) {
+      /* sparks: cells flicker just outside and just inside the rim, top and bottom rows included */
+      const spark = (x, y, a) => { const v = 150 + Math.random() * 105 | 0; c.fillStyle = `rgba(${v},${v},${v},${a})`; c.fillRect(x + 1, y + 1, bs - 2, bs - 2); };
+      rim.forEach(([xl, xr, y], n) => {
+        for (let s2 = 0; s2 < 3; s2++) {
+          if (Math.random() < .5) spark(xl - (s2 + 1) * bs, y, (.75 - s2 * .25) * (1 - k * .6));
+          if (Math.random() < .5) spark(xr + s2 * bs, y, (.75 - s2 * .25) * (1 - k * .6));
+        }
+        if (Math.random() < .35) { c.fillStyle = "rgba(0,0,0,.55)"; c.fillRect(xl, y, bs, bs); c.fillRect(xr - bs, y, bs, bs); }
+        if ((n === 0 || n === rim.length - 1)) for (let x = xl; x < xr; x += bs) if (Math.random() < .45) spark(x, n === 0 ? y - bs : y + bs, .6 * (1 - k * .6));
+      });
+      requestAnimationFrame(frame); return;
+    }
     if (!swapped) {
       swapped = true; f.style.clipPath = "none"; mid();
       requestAnimationFrame(() => requestAnimationFrame(() => { cv.remove(); killInside(); end(); }));
