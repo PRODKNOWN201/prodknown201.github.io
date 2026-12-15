@@ -733,6 +733,9 @@ function featCols() {
     c.addEventListener("focus", () => open(c));
     c.addEventListener("click", e => {
       if (moved > 6) { e.preventDefault(); return; }
+      /* only "View credit" leads to the credit page; a click anywhere else on the column stays here
+         (keyboard Enter on the focused column still opens the credit) */
+      if (e.detail !== 0 && !e.target.closest(".fgo")) { e.preventDefault(); if (!c.classList.contains("open")) open(c); return; }
       if (touch && !c.classList.contains("open")) { e.preventDefault(); open(c); }
     });
   });

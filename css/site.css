@@ -762,3 +762,8 @@ html.px .igw.big{box-shadow:none}
 @keyframes fvin{from{opacity:0;transform:translateY(-10px)}}
 @media (max-width:767px){.fpl{padding:5px 10px 5px 5px}.fpl .pb{width:24px;height:24px}}
 @media (prefers-reduced-motion:reduce){.fvid{animation:none}}
+
+/* "View credit" is the only link in an open featured column */
+.fcol.open .fgo{pointer-events:auto;align-self:flex-start;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.35);padding-bottom:2px;transition:border-color .25s,opacity .25s}
+.fcol.open .fgo:hover{opacity:1;border-color:#fff}
+.fcol{cursor:default}
