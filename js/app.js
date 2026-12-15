@@ -357,7 +357,15 @@ const parse = () => {
 const titles = { home: "KNOWN® — Sound is identity", works: "Credits — KNOWN®", about: "About — KNOWN®", contact: "Contact — KNOWN®", nf: "404 — KNOWN®" };
 let current = null, busy = false, pendingRoute = false;
 
+/* Safari's toolbar (iOS 26) takes its colour from the page background and does not notice
+   panels that slide by transform, so the page colour follows the panel on screen */
+function tint(light) {
+  const cs = getComputedStyle(document.documentElement), c = (light ? cs.getPropertyValue("--alt") : cs.getPropertyValue("--bg")).trim() || "#131513";
+  document.documentElement.style.backgroundColor = c; document.body.style.backgroundColor = c;
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = c;
+}
 function render(r) {
+  tint(false);
   dropAway(true); deckAt = 0;
   deckOff(); noiseOff(); clearTimeout(heroGl);
   if (ST) ST.getAll().forEach(t => t.kill());
@@ -836,7 +844,8 @@ function deck() {
   const panels = $$(".panel", d), dots = $$("#dots button");
   let idx = 0, lock = 0;
   const show = () => { deckAt = idx; if (idx) dropAway(); setPH();
-    if (FL.ready()) { if (panels[idx].classList.contains("p-sel")) FL.arrive(); else if (idx === 0) FL.reset(); } d.style.transform = `translate3d(0,${-idx * innerHeight}px,0)`; dots.forEach((b, k) => b.toggleAttribute("aria-current", k === idx)); };
+    if (FL.ready()) { if (panels[idx].classList.contains("p-sel")) FL.arrive(); else if (idx === 0) FL.reset(); }
+    tint(panels[idx].classList.contains("p-stmt")); d.style.transform = `translate3d(0,${-idx * innerHeight}px,0)`; dots.forEach((b, k) => b.toggleAttribute("aria-current", k === idx)); };
   const goTo = i => {
     if (cdLock) return;
     i = Math.max(0, Math.min(panels.length - 1, i));
