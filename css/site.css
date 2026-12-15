@@ -756,3 +756,6 @@ body.decked .p-sel .sel-stage .fcols{margin-right:34px!important}
 .p-sel>.home-sel{position:relative;z-index:1}
 .sel-bg::after{background:linear-gradient(180deg,#131513 0%,rgba(19,21,19,.15) 22%,rgba(19,21,19,0) 60%,#131513 100%)}
 html.px .sel-bg::after{background:linear-gradient(180deg,#000 0%,rgba(0,0,0,.2) 22%,rgba(0,0,0,.2) 60%,#000 100%)}
+
+/* pixel mode: the wordmark sits centred */
+html.px .hero .markbox{margin-left:auto;margin-right:auto}

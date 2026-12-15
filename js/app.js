@@ -490,8 +490,9 @@ function glitch(el) {
 }
 
 /* entrance + scroll reveals */
+let noIntro = false;
 function enterMotion() {
-  if (calm()) return;
+  if (calm() || noIntro) return;
   if (PX()) {
     $$("[data-fade]").forEach(el => G.fromTo(el, { opacity: 0 }, { opacity: 1, duration: .5, delay: .3, ease: "steps(5)", scrollTrigger: { trigger: el, start: "top 92%" } }));
     $$("[data-rev]").forEach(el => G.fromTo(el, { opacity: 0 }, { opacity: 1, duration: .5, ease: "steps(5)", scrollTrigger: { trigger: el, start: "top 90%" } }));
@@ -609,7 +610,7 @@ bind.home = () => {
   if (PX()) return homePixel();
   heroNoise();
   const mark = $("#mark"), letters = $$(".l", mark), hero = $("#hero");
-  if (calm()) { homeOrbit(); return; }
+  if (calm() || noIntro) { homeOrbit(); return; }
   /* entrance (motion graphic): a hairline draws, then KNOWN assembles from
      horizontal slices sliding in from both sides, blurred, then snaps sharp */
   fitAll();
@@ -683,7 +684,7 @@ function homePixel() {
   fitAll();
   heroBg();
   const letters = window.PIX ? $$(".l", mark).map(l => PIX.make(l, { cpe: 34, gap: .09, pad: .35, spread: 7, rad: 10, reveal: false })) : [];
-  if (calm()) { letters.forEach(p => p.show()); homeOrbit(); return; }
+  if (calm() || noIntro) { letters.forEach(p => p.show()); homeOrbit(); return; }
   /* the one orchestrated moment: KNOWN assembles out of a field of cells,
      snapping to the grid as it lands, then a single controlled glitch */
   letters.forEach(p => p.hide());
@@ -1259,7 +1260,7 @@ pxBtn.addEventListener("click", () => {
   if (switching) return; switching = true;
   drawPxButton(true); setTimeout(() => drawPxButton(false), 140);
   const r = pxBtn.getBoundingClientRect(), ox = r.left + r.width / 2, oy = r.top + r.height / 2;
-  const flip = () => { document.documentElement.classList.toggle("px"); dropAway(true); render(current); brandMode(); };
+  const flip = () => { document.documentElement.classList.toggle("px"); dropAway(true); noIntro = true; render(current); noIntro = false; brandMode(); if (window.PIX) $$(".pxd").forEach(n => { n._seen = 1; n._pix && n._pix.show(); }); };
   if (calm()) { flip(); switching = false; return; }
   setTimeout(() => shatter(ox, oy, flip, () => switching = false), 160);
 });
@@ -1277,7 +1278,9 @@ function shatter(ox, oy, mid, end) {
     cells.push({ x: x * bs + bs / 2, y: y * bs + bs / 2, d: d + (Math.random() - .5) * .05 });
   }
   const io = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, eo = t => 1 - Math.pow(1 - t, 3);
-  const IN = 820, HOLD = 140, OUT = 900, BAND = .22, t0 = performance.now(); let swapped = false;
+  /* one movement: cells grow out from the button and cover the screen, the site swaps
+     underneath, and the cover lifts in a single short fade with the new design in place */
+  const IN = 640, BAND = .22, t0 = performance.now(); let swapped = false;
   const frame = t => {
     const e = t - t0; c.clearRect(0, 0, W, H);
     if (e < IN) {
@@ -1287,18 +1290,14 @@ function shatter(ox, oy, mid, end) {
         const s = bs * eo(q), v = Math.round(235 * (1 - q) ** 1.6);
         c.fillStyle = `rgb(${v},${v},${v})`; c.fillRect(k.x - s / 2, k.y - s / 2, s, s);
       }
-    } else if (e < IN + HOLD) {
-      c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
-      if (!swapped) { swapped = true; mid(); }
-    } else {
-      const p = io(Math.min(1, (e - IN - HOLD) / OUT)) * (1 + BAND);
-      for (const k of cells) {
-        const q = Math.min(1, Math.max(0, (p - k.d) / BAND)); if (q >= 1) continue;
-        const s = bs * (1 - eo(q)), v = q > 0 ? Math.round(40 * Math.sin(q * Math.PI)) : 0;
-        c.fillStyle = `rgb(${v},${v},${v})`; c.fillRect(k.x - s / 2, k.y - s / 2, s, s);
-      }
+      requestAnimationFrame(frame); return;
     }
-    if (e < IN + HOLD + OUT + 60) requestAnimationFrame(frame); else { cv.remove(); end(); }
+    c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
+    if (!swapped) {
+      swapped = true; mid();
+      cv.style.transition = "opacity .32s ease-out"; requestAnimationFrame(() => cv.style.opacity = "0");
+      setTimeout(() => { cv.remove(); end(); }, 380);
+    }
   };
   requestAnimationFrame(frame);
 }
