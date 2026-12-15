@@ -741,3 +741,12 @@ body.decked .p-sel .sel-stage .fcols{margin-right:34px!important}
   .fcol.open .fno{left:auto;right:14px}
   .fcol.open::after{background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.75) 100%)}
 }
+
+/* resting state: the five columns gather toward the centre (a little, not a narrow strip);
+   opening one lets the group spread to the full width */
+@media (min-width:768px){
+  .sel-stage .fcols{left:var(--fgap);right:var(--fgap);--fgap:clamp(0px,(100% - 860px) * .16,220px);
+    transition:left .75s cubic-bezier(.7,0,.2,1),right .75s cubic-bezier(.7,0,.2,1)}
+  .sel-stage .fcols.has-open{--fgap:0px}
+  body.decked .p-sel .sel-stage .fcols{margin-right:0!important;right:calc(var(--fgap) + 34px);left:calc(var(--fgap) + min(var(--fgap), 34px))}
+}

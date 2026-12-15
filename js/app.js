@@ -721,8 +721,17 @@ function featCols() {
     cols.forEach(x => x.classList.toggle("open", x === c)); wrap.classList.add("has-open");
     if (!calm() && innerWidth >= 768) depix($("img.fsq", c), 520, 22);
   };
+  /* the group widens as a column opens, so columns slide under a still cursor:
+     after each open, wait for the layout to settle, then open whatever is under the pointer */
+  let settle = 0, px_ = 0, py_ = 0;
+  wrap.addEventListener("pointermove", e => { px_ = e.clientX; py_ = e.clientY; });
+  const hoverOpen = c => {
+    if (performance.now() < settle) return;
+    open(c); settle = performance.now() + 650;
+    setTimeout(() => { const u = document.elementFromPoint(px_, py_); const cc = u && u.closest && u.closest(".fcol"); if (cc && cc !== c && wrap.contains(cc) && !drag) hoverOpen(cc); }, 680);
+  };
   cols.forEach(c => {
-    c.addEventListener("pointerenter", e => { if (e.pointerType === "mouse" && !drag) open(c); });
+    c.addEventListener("pointerenter", e => { if (e.pointerType === "mouse" && !drag) { px_ = e.clientX; py_ = e.clientY; hoverOpen(c); } });
     c.addEventListener("focus", () => open(c));
     c.addEventListener("click", e => {
       if (moved > 6) { e.preventDefault(); return; }
