@@ -492,7 +492,9 @@ function glitch(el) {
 /* entrance + scroll reveals */
 let noIntro = false;
 function enterMotion() {
-  if (calm() || noIntro) return;
+  /* coming back from pixel mode: leave the hero exactly as a fresh visit shows it (its small labels stay hidden) */
+  if (noIntro) { if (!PX() && G) G.set(".p-hero [data-fade]", { opacity: 0 }); return; }
+  if (calm()) return;
   if (PX()) {
     $$("[data-fade]").forEach(el => G.fromTo(el, { opacity: 0 }, { opacity: 1, duration: .5, delay: .3, ease: "steps(5)", scrollTrigger: { trigger: el, start: "top 92%" } }));
     $$("[data-rev]").forEach(el => G.fromTo(el, { opacity: 0 }, { opacity: 1, duration: .5, ease: "steps(5)", scrollTrigger: { trigger: el, start: "top 90%" } }));
