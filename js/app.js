@@ -247,7 +247,11 @@ function orbit(el, list, pickId, opt = {}) {
     tio.observe(el);
   }
   /* input: drag to spin (with inertia), wheel spins, click picks */
-  el.addEventListener("pointerdown", e => { stopTour(); drag = { x: e.clientX, r: rot, t: performance.now(), moved: 0 }; target = null; el.setPointerCapture(e.pointerId); });
+  el.addEventListener("pointerdown", e => {
+    /* links in the credit (YouTube / Spotify / Melon) must get their own click: don't grab the pointer for a spin */
+    if (e.target.closest && e.target.closest(".info a, .info button")) return;
+    stopTour(); drag = { x: e.clientX, r: rot, t: performance.now(), moved: 0 }; target = null; el.setPointerCapture(e.pointerId);
+  });
   el.addEventListener("pointermove", e => {
     if (!drag) return;
     const dx = e.clientX - drag.x; drag.moved = Math.max(drag.moved, Math.abs(dx));
