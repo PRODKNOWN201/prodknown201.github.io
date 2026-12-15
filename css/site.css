@@ -817,3 +817,14 @@ html.still .vol{display:none!important}
   body.decked .p-sel .fcols.has-open .fcol:not(.open){flex-grow:.42}
   #dots:has([data-go="1"][aria-current]){opacity:0;pointer-events:none}
 }
+
+/* phones: softer motion between featured works — the bands glide (ease in-out), the cover fades
+   and settles, the text rises in a beat later */
+@media (max-width:767px){
+  .fcols .fcol{transition:flex-grow .75s cubic-bezier(.65,0,.35,1)}
+  .fsq{transition:opacity .45s ease .18s,transform .8s cubic-bezier(.22,1,.36,1) .12s}
+  .fcol .fin{transform:translateY(10px);transition:opacity .35s ease,transform .5s cubic-bezier(.22,1,.36,1)}
+  .fcol.open .fin{transition:opacity .5s ease .3s,transform .7s cubic-bezier(.22,1,.36,1) .28s}
+  .fvt{transition:opacity .4s ease}
+  .fcol .fimg .fbg{transition:filter .7s ease,transform .9s cubic-bezier(.22,1,.36,1)}
+}

@@ -703,7 +703,7 @@ addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; re
    time (hover / tap). Dragging the layer up (or the first scroll/swipe forward)
    sends the columns up and away and brings the ring forward; scrolling back
    drops them in again. */
-const FL = { on: () => false, ready: () => false, hide() {}, show() {} };
+const FL = { on: () => false, ready: () => false, hide() {}, show() {}, arrive() {}, reset() {}, step: () => false };
 function featCols() {
   const stage = $(".sel-stage"), wrap = $(".fcols"); if (!stage || !wrap) { FL.ready = () => false; return; }
   const cols = $$(".fcol", wrap), ring = $(".orbit", stage), touch = matchMedia("(hover: none)").matches;
@@ -766,7 +766,13 @@ function featCols() {
   if ("IntersectionObserver" in window) new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) stopAll(); }), { threshold: .2 }).observe(stage);
   addEventListener("hashchange", stopAll);
   wrap.addEventListener("pointerleave", e => { if (e.pointerType !== "mouse" || drag || cols.some(x => x.classList.contains("vid"))) return; cols.forEach(x => x.classList.remove("open")); wrap.classList.remove("has-open"); });
-  if (touch || innerWidth < 768) open(cols[0]);
+  /* phones and tablets: nothing is open on arrival; a moment after the page settles the first work opens by itself */
+  let arriveT = 0;
+  FL.arrive = () => {
+    if (!(touch || innerWidth < 768) || !on || cols.some(x => x.classList.contains("open"))) return;
+    clearTimeout(arriveT); arriveT = setTimeout(() => { if (on && !cols.some(x => x.classList.contains("open"))) open(cols[0]); }, calm() ? 0 : 550);
+  };
+  FL.reset = () => { if (!(touch || innerWidth < 768)) return; clearTimeout(arriveT); cols.forEach(x => x.classList.remove("open")); wrap.classList.remove("has-open"); };
   const H = () => stage.clientHeight + 120;
   const hide = () => {
     if (!on || busy) return; stopAll(); on = false; busy = true; stage.classList.remove("feat-on"); stage.classList.add("feat-off");
@@ -829,14 +835,15 @@ function deck() {
   if (G) { G.set(".panel:not(.p-hero) [data-rev], .panel:not(.p-hero) [data-fade]", { opacity: 1, y: 0 }); G.set(".panel:not(.p-hero) .ln>span", { yPercent: 0, skewY: 0 }); }
   const panels = $$(".panel", d), dots = $$("#dots button");
   let idx = 0, lock = 0;
-  const show = () => { deckAt = idx; if (idx) dropAway(); setPH(); d.style.transform = `translate3d(0,${-idx * innerHeight}px,0)`; dots.forEach((b, k) => b.toggleAttribute("aria-current", k === idx)); };
+  const show = () => { deckAt = idx; if (idx) dropAway(); setPH();
+    if (FL.ready()) { if (panels[idx].classList.contains("p-sel")) FL.arrive(); else if (idx === 0) FL.reset(); } d.style.transform = `translate3d(0,${-idx * innerHeight}px,0)`; dots.forEach((b, k) => b.toggleAttribute("aria-current", k === idx)); };
   const goTo = i => {
     if (cdLock) return;
     i = Math.max(0, Math.min(panels.length - 1, i));
     if (i === idx || performance.now() < lock) return;
     if (panels[idx].classList.contains("p-sel") && FL.ready()) {
       /* phones: each swipe steps through the five featured works (1 -> 5) before the page moves on */
-      if (innerWidth < 768 && FL.on() && FL.step(Math.sign(i - idx))) { lock = performance.now() + 420; return; }
+      if (innerWidth < 768 && FL.on() && FL.step(Math.sign(i - idx))) { lock = performance.now() + 620; return; }
       if (i > idx && FL.on()) { FL.hide(); lock = performance.now() + 600; return; }
       if (i < idx && !FL.on() && i === idx - 1) { FL.show(); lock = performance.now() + 600; return; }
     }
