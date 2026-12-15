@@ -14,6 +14,7 @@ const view = $("#view");
 /* ---------- data ---------- */
 const WORKS = D.WORKS.map((w, i) => ({ ...w, no: "KN-" + String(i + 1).padStart(3, "0"), roles: w.roles || [] }));
 const SELECTED = WORKS.filter(w => w.selected);
+const FEAT = WORKS.filter(w => w.featured).sort((a, b) => a.featured - b.featured);
 const PX = () => document.documentElement.classList.contains("px");
 const roleCount = r => WORKS.filter(w => w.roles.includes(r)).length;
 const roleLabel = { Composition: "Composition", Production: "Production", Arrangement: "Arrangement", Lyrics: "Lyrics", Guitar: "Guitar (Session)" };
@@ -64,10 +65,32 @@ pages.home = () => `
   </div>
 </section>
 </div>
+<div class="panel p-feat">
+<section class="wrap home-feat" aria-labelledby="fw">
+  <div class="grid feat-top">
+    <h2 class="h1" id="fw" data-head>${lines(["Selected works"])}</h2>
+    <p class="mono mute feat-note" data-fade>${String(FEAT.length).padStart(2, "0")} featured records<br>Hover or tap to open</p>
+  </div>
+  <div class="fcols" role="list">
+    ${FEAT.map((w, k) => `<a class="fcol" role="listitem" href="#work-${esc(w.id)}" data-k="${k}" aria-label="${esc(w.artist + " — " + w.title)}">
+      <span class="fimg"><img src="${esc(w.cover)}" alt="" loading="lazy" draggable="false"></span>
+      <span class="fno mono">${String(k + 1).padStart(2, "0")}</span>
+      <span class="fvt">${esc(w.title.replace(/\s*\(.*\)$/, ""))}</span>
+      <span class="fin">
+        <span class="mono fa">${esc(w.artist)}</span>
+        <span class="ftt">${esc(w.title)}</span>
+        <span class="frole">KNOWN — ${w.roles.map(r => esc(roleLabel[r] || r)).join(" / ")}</span>
+        <span class="mono mute fal">${w.album ? esc(w.album) + " · " : ""}${w.year || ""}</span>
+        <span class="mono fgo">View credit →</span>
+      </span>
+    </a>`).join("")}
+  </div>
+</section>
+</div>
 <div class="panel p-sel">
 <section class="wrap home-sel" aria-labelledby="sw">
   <div class="grid sel-top">
-    <h2 class="h1" id="sw" data-head>${lines(["Selected works"])}</h2>
+    <h2 class="h1" id="sw" data-head>${lines(["All works"])}</h2>
     <p class="wk-meta" data-fade><b>${WORKS.length}</b><span class="mono mute">Records on file<br>Drag to spin · Click a record</span></p>
   </div>
   ${orbitHTML("o-home")}
@@ -112,7 +135,7 @@ pages.home = () => `
 ${footer()}
 </div>
 </div>
-<nav class="dots mono" id="dots" aria-label="섹션">${["Intro", "Selected", "Statement", "End"].map((t, i) => `<button data-go="${i}" aria-label="${t}"><span>${String(i + 1).padStart(2, "0")}</span></button>`).join("")}</nav>`;
+<nav class="dots mono" id="dots" aria-label="섹션">${["Intro", "Featured", "Works", "Statement", "End"].map((t, i) => `<button data-go="${i}" aria-label="${t}"><span>${String(i + 1).padStart(2, "0")}</span></button>`).join("")}</nav>`;
 
 /* ---------------- WORKS ---------------- */
 pages.works = () => `
@@ -688,9 +711,29 @@ function heroBg() {
   removeEventListener("resize", heroBg._d || draw); heroBg._d = draw; addEventListener("resize", draw);
   if (!calm()) G.fromTo(cv, { opacity: 0 }, { opacity: 1, duration: 1.2, ease: "steps(6)" });
 }
+/* featured columns: one opens at a time (hover on desktop, tap on phones);
+   the cover resolves from coarse blocks as it opens */
+function featCols() {
+  const cols = $$(".fcol"); if (!cols.length) return;
+  const wrap = $(".fcols"), touch = matchMedia("(hover: none)").matches;
+  const open = c => {
+    if (c.classList.contains("open")) return;
+    cols.forEach(x => x.classList.toggle("open", x === c)); wrap.classList.add("has-open");
+    if (!calm() && innerWidth >= 768) depix($("img", c), 520, 22);
+  };
+  cols.forEach(c => {
+    c.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") open(c); });
+    c.addEventListener("focus", () => open(c));
+    c.addEventListener("click", e => { if (touch && !c.classList.contains("open")) { e.preventDefault(); open(c); } });
+  });
+  wrap.addEventListener("pointerleave", e => { if (e.pointerType !== "mouse") return; cols.forEach(x => x.classList.remove("open")); wrap.classList.remove("has-open"); });
+  if (touch || innerWidth < 768) open(cols[0]);
+}
+
 function homeOrbit() {
   setTimeout(deck, 0);
-  const o = homeO = orbit($("#o-home"), WORKS, null, { rf: .36, max: 520, tilt: .55, tour: true });
+  featCols();
+  const o = homeO = orbit($("#o-home"), WORKS, null, { rf: .36, max: 520, tilt: .55 });
   $$(".home-sel [data-pick]").forEach(b => b.onclick = () => { o.pick(+b.dataset.pick); $("#o-home").scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "center" }); });
 }
 
@@ -715,11 +758,11 @@ function deck() {
     const from = idx; idx = i;
     const mark_ = () => dots.forEach((b, k) => b.toggleAttribute("aria-current", k === idx));
     if (!calm() && from === 0 && i === 1) { const m = innerWidth < 768; lock = performance.now() + (m ? 760 : 1500); (m ? signalInLite : signalIn)(d, panels[1], show); mark_(); return; }
-    if (!calm() && from === 1 && i === 2) { lock = performance.now() + 1700; lightIn(d, panels[2], show); mark_(); return; }
-    if (!calm() && from === 2 && i === 3) { lock = performance.now() + 1500; focusIn(d, panels[3], show); mark_(); return; }
+    if (!calm() && from === 2 && i === 3) { lock = performance.now() + 1700; lightIn(d, panels[3], show); mark_(); return; }
+    if (!calm() && from === 3 && i === 4) { lock = performance.now() + 1500; focusIn(d, panels[4], show); mark_(); return; }
     if (!calm() && from === 1 && i === 0) { const m = innerWidth < 768; lock = performance.now() + (m ? 760 : 1500); (m ? signalInLite : signalIn)(d, panels[0], show); mark_(); return; }
-    if (!calm() && from === 2 && i === 1) { lock = performance.now() + 1700; lightOut(d, panels[1], show); mark_(); return; }
-    if (!calm() && from === 3 && i === 2) { lock = performance.now() + 1500; focusIn(d, panels[2], show); mark_(); return; }
+    if (!calm() && from === 3 && i === 2) { lock = performance.now() + 1700; lightOut(d, panels[2], show); mark_(); return; }
+    if (!calm() && from === 4 && i === 3) { lock = performance.now() + 1500; focusIn(d, panels[3], show); mark_(); return; }
     lock = performance.now() + (calm() ? 120 : 1250); show();
     if (!calm()) G.fromTo($$(".ln>span", panels[i]), { yPercent: 108, skewY: 6 }, { yPercent: 0, skewY: 0, duration: 1.1, delay: .35, ease: "expo.out", stagger: .07 });
   };
