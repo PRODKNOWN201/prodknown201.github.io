@@ -825,16 +825,16 @@ function deck() {
     i = Math.max(0, Math.min(panels.length - 1, i));
     if (i === idx || performance.now() < lock) return;
     if (panels[idx].classList.contains("p-sel") && FL.ready()) {
-      if (i > idx && FL.on()) { FL.hide(); lock = performance.now() + 1000; return; }
-      if (i < idx && !FL.on() && i === idx - 1) { FL.show(); lock = performance.now() + 1000; return; }
+      if (i > idx && FL.on()) { FL.hide(); lock = performance.now() + 600; return; }
+      if (i < idx && !FL.on() && i === idx - 1) { FL.show(); lock = performance.now() + 600; return; }
     }
     const from = idx; idx = i;
     const mark_ = () => dots.forEach((b, k) => b.toggleAttribute("aria-current", k === idx));
     if (!calm() && from === 0 && i === 1) { const m = innerWidth < 768; lock = performance.now() + (m ? 760 : 1500); (m ? signalInLite : signalIn)(d, panels[1], show); mark_(); return; }
-    if (!calm() && from === 1 && i === 2) { lock = performance.now() + 2100; lightIn(d, panels[2], show); mark_(); return; }
+    if (!calm() && from === 1 && i === 2) { lock = performance.now() + 1400; lightIn(d, panels[2], show); mark_(); return; }
     if (!calm() && from === 2 && i === 3) { lock = performance.now() + 1500; focusIn(d, panels[3], show); mark_(); return; }
     if (!calm() && from === 1 && i === 0) { const m = innerWidth < 768; lock = performance.now() + (m ? 760 : 1500); (m ? signalInLite : signalIn)(d, panels[0], show); mark_(); return; }
-    if (!calm() && from === 2 && i === 1) { lock = performance.now() + 1700; lightOut(d, panels[1], show); mark_(); return; }
+    if (!calm() && from === 2 && i === 1) { lock = performance.now() + 1100; lightOut(d, panels[1], show); mark_(); return; }
     if (!calm() && from === 3 && i === 2) { lock = performance.now() + 1500; focusIn(d, panels[2], show); mark_(); return; }
     lock = performance.now() + (calm() ? 120 : 1250); show();
     if (!calm()) G.fromTo($$(".ln>span", panels[i]), { yPercent: 108, skewY: 6 }, { yPercent: 0, skewY: 0, duration: 1.1, delay: .35, ease: "expo.out", stagger: .07 });
@@ -913,11 +913,11 @@ function lightIn(deckEl, panel, show) {
   const D = Math.hypot(innerWidth, innerHeight) * 1.05;
   G.set(dot, { width: D, height: D, xPercent: -50, yPercent: -50, scale: 0 });
   const tl = G.timeline();
-  if (homeO) tl.to(homeO, { shrink: 0, duration: .6, ease: "power3.in" });
-  tl.to(dot, { scale: .012, duration: .12, ease: "power2.out" }, "-=.12")
-    .to(dot, { scale: 1, duration: 1.05, ease: "power3.inOut" }, "+=.05")
+  if (homeO) tl.to(homeO, { shrink: 0, duration: .4, ease: "power3.in" });
+  tl.to(dot, { scale: .012, duration: .1, ease: "power2.out" }, "-=.1")
+    .to(dot, { scale: 1, duration: .7, ease: "power3.inOut" }, "+=.03")
     .add(() => { jump(deckEl, show); if (homeO) homeO.shrink = 1; })
-    .to(dot, { opacity: 0, duration: .45, ease: "power1.out", onComplete: () => dot.remove() })
+    .to(dot, { opacity: 0, duration: .35, ease: "power1.out", onComplete: () => dot.remove() })
     .add(() => { if (PX()) G.fromTo($$("[data-rev]", panel), { opacity: 0 }, { opacity: 1, duration: .5, ease: "steps(5)", stagger: .08 });
       else { G.fromTo($$(".ln>span", panel), { yPercent: 108 }, { yPercent: 0, duration: 1.1, ease: "expo.out", stagger: .08 }); G.fromTo($$("[data-rev]", panel), { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: .8, ease: "power3.out", stagger: .08, delay: .3 }); } }, "-=.25");
 }
@@ -929,9 +929,9 @@ function lightOut(deckEl, panel, show) {
   if (homeO) homeO.shrink = 0;
   jump(deckEl, show);
   G.timeline()
-    .to(dot, { scale: .012, duration: .75, ease: "expo.inOut" })
-    .to(dot, { scale: 0, duration: .15, ease: "power2.in", onComplete: () => dot.remove() })
-    .add(() => { if (homeO) G.to(homeO, { shrink: 1, duration: .9, ease: "expo.out" }); }, "-=.08");
+    .to(dot, { scale: .012, duration: .5, ease: "expo.inOut" })
+    .to(dot, { scale: 0, duration: .1, ease: "power2.in", onComplete: () => dot.remove() })
+    .add(() => { if (homeO) G.to(homeO, { shrink: 1, duration: .65, ease: "expo.out" }); }, "-=.06");
 }
 /* 3 -> 4: the next frame arrives out of focus and is pulled sharp */
 function focusIn(deckEl, panel, show) {
